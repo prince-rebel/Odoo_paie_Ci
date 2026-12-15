@@ -146,18 +146,26 @@ result = inputs['CONG'].amount
             ]]></field>
         </record>
 
-        <!-- [112] GRATIF - Gratification -->
+        <!-- [299] GRATIF - Gratification de fin d'année
+             Placée juste avant BRUT (300) pour disposer de toutes les primes et heures sup du mois.
+             Montant saisi dans l'entrée GRATIF prioritaire ; sinon calcul automatique si activé sur la société :
+             taux x brut imposable du mois (hors gratification, allocation de congés et transport) x jours / 360.
+             Toute modification ici doit être reportée dans la migration (règle en noupdate). -->
         <record id="salary_rule_gratif" model="hr.salary.rule">
             <field name="name">Gratification</field>
             <field name="code">GRATIF</field>
-            <field name="sequence">112</field>
+            <field name="sequence">299</field>
             <field name="struct_id" ref="structure_cdi_cdd"/>
             <field name="category_id" ref="cat_prim"/>
             <field name="condition_select">python</field>
-            <field name="condition_python"><![CDATA[result = inputs.get('GRATIF')]]></field>
+            <field name="condition_python"><![CDATA[result = bool(inputs.get('GRATIF')) or payslip.is_gratification_payslip()]]></field>
             <field name="amount_select">code</field>
             <field name="amount_python_compute"><![CDATA[
-result = inputs['GRATIF'].amount
+if inputs.get('GRATIF'):
+    result = inputs['GRATIF'].amount
+else:
+    base = categories['BASIC'] + categories['SURSA'] + categories['PRIM'] + categories['HSUPP'] - ((result_rules.get('CONG') or {}).get('total') or 0)
+    result = payslip.compute_gratification_amount(base)
             ]]></field>
         </record>
 
