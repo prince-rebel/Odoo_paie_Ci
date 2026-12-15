@@ -67,7 +67,7 @@ class PayrollBalanceAnyAccount(models.Model):
     state = fields.Selection([('draft', 'Bouillion'), ('validate', 'Validé')], string='Etat', default='draft',
                              tracking=True)
     holiday_bonuses = fields.Boolean("Primes sur congé", default=False,
-                                     help="Cocher si vous voulez payer la gratification/congé et le 13e mois/congé")
+                                     help="Cocher si vous voulez payer la gratification sur les jours de congé")
     job_search_time = fields.Boolean("Préavis effectué a plein temps?", default=False,
                                      help="Cocher si l'agent n'a pas bénéficié de ces jours de recherche d'emploi")
     company_id = fields.Many2one('res.company', 'Compagnie', required=True,
@@ -350,9 +350,10 @@ class PayrollBalanceAnyAccount(models.Model):
                                                              first_day_year) + relativedelta.relativedelta(
                         days=1)
                     delta_days = min(delta_days.months * 30 + delta_days.days, 360)
+                    gratification_rate = (rec.company_id.gratification_rate or 0.0) / 100.0
                     if rec.end_date.month != 12:
                         quotient_days_bonus = delta_days / 360
-                        vals_recap_amount = round(rec.sum_salary_elements * quotient_days_bonus)
+                        vals_recap_amount = round(rec.sum_salary_elements * gratification_rate * quotient_days_bonus)
                         bonus_on_gross += vals_recap_amount
                         vals_recap = {
                             'balance_any_account_id': rec.id,
@@ -372,38 +373,14 @@ class PayrollBalanceAnyAccount(models.Model):
                             'balance_any_account_id': rec.id,
                             'rule_id': rec.get_id_by_code('GRATIF'),
                             'name': 'Gratification/Congé (' + str(calendar_days_off) + ' jours)',
-                            'amount': round(rec.sum_salary_elements * quotient_days_bonus)
+                            'amount': round(rec.sum_salary_elements * gratification_rate * quotient_days_bonus)
                         }
                         gross_salary_leave += vals_recap['amount']
                         gross_account_balance += vals_recap['amount']
                         res_recap.append(vals_recap)
 
-                    # Calcul du Treizieme mois
-                    # if self.end_date.month == 12:
-                    quotient_days_bonus = delta_days / 360
-                    vals_recap_amount = round(rec.sum_salary_elements * quotient_days_bonus)
-                    bonus_on_gross += vals_recap_amount
-                    vals_recap = {
-                        'balance_any_account_id': rec.id,
-                        'rule_id': rec.get_id_by_code('P_13M'),
-                        'name': 'Treizième mois (' + str(delta_days) + ' jours)',
-                        'amount': vals_recap_amount
-                    }
-                    gross_salary_leave += vals_recap['amount']
-                    gross_account_balance += vals_recap['amount']
-                    res_recap.append(vals_recap)
-
-                    if rec.holiday_bonuses:
-                        quotient_days_bonus = calendar_days_off / 360
-                        vals_recap = {
-                            'balance_any_account_id': rec.id,
-                            'rule_id': rec.get_id_by_code('P_13M'),
-                            'name': 'Treizième mois/ Congé (' + str(calendar_days_off) + ' jours)',
-                            'amount': round(rec.sum_salary_elements * quotient_days_bonus)
-                        }
-                        gross_salary_leave += vals_recap['amount']
-                        gross_account_balance += vals_recap['amount']
-                        res_recap.append(vals_recap)
+                    # Pas de 13e mois : la gratification de fin d'année (art. 53 de la convention
+                    # collective) ne se cumule pas avec un 13e mois.
 
                     # Transport non imposable recherche emploi
                     if not rec.motif_fin_contract_id.indemnity:
