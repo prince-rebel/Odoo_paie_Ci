@@ -4,7 +4,7 @@
         <template id="hr_custom.hr_layout">
             <t t-call="hr_custom.report_template_header"/>
             <div class="article">
-                <t t-raw="0"/>
+                <t t-out="0"/>
             </div>
             <t t-call="hr_custom.report_template_footer"/>
         </template>

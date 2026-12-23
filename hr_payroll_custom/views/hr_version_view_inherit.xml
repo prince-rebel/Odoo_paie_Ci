@@ -20,24 +20,6 @@
                     <field name="activity_area_id"/>
                     <field name="extra_pay"/>
                 </field>
-                <!-- Primes fixes dans l'onglet Payroll, après le groupe contrat -->
-                <xpath expr="//group[@name='contract']" position="after">
-                    <group string="Primes fixes" colspan="2"
-                           groups="hr_payroll.group_hr_payroll_user">
-                        <field name="fixed_premiums_ids" nolabel="1" colspan="2"
-                               context="{'default_version_id': version_id}">
-                            <list editable="top">
-                                <field name="prime_type_id" string="Rubrique"
-                                       placeholder="Sélectionner une prime..."/>
-                                <field name="is_taxable" string="Imposable" readonly="1"
-                                       optional="show"/>
-                                <field name="amount" string="Montant (FCFA)"/>
-                                <field name="input_type_id" string="Type (système)"
-                                       optional="hide"/>
-                            </list>
-                        </field>
-                    </group>
-                </xpath>
             </field>
         </record>
     </data>

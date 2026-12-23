@@ -158,8 +158,8 @@ class HrEmployee(models.Model):
         for rec in self:
             #recupérer tous les congés de l'année de l'employé dont le type fait parti des absences
             leaves = self.env['hr.leave'].search([('employee_id','=',rec.id),
-                                                  ('holiday_status_id.time_type','=','other'),
-                                                  ('holiday_status_id.legal_absences','=',False),
+                                                  ('work_entry_type_id.count_as', '=', 'working_time'),
+                                                  ('work_entry_type_id.legal_absences','=',False),
                                                   ('request_date_from','>=', first_date)])
             if not leaves:
                 rec.remaining_legal_absence_stock = rec.company_id.stock_legal_absence
@@ -181,7 +181,7 @@ class HrEmployee(models.Model):
         :return:
         """
         this_date = date.today()
-        type = self.env['hr.leave.type'].search([('code', '=', 'CONG')], limit=1)
+        type = self.env['hr.work.entry.type'].search([('code', '=', 'CONG')], limit=1)
         if type:
             for emp in self.search([]):
                 if emp.hiring_date:
@@ -191,9 +191,8 @@ class HrEmployee(models.Model):
                     if temp_date == this_date:
                         vals = {
                             'name': "Allocation mensuelle de congé",
-                            'holiday_type': 'employee',
                             'employee_id': emp.id,
-                            'holiday_status_id': type.id
+                            'work_entry_type_id': type.id
                         }
                         if emp.nature_employe == 'local':
                             vals['number_of_days'] = emp.company_id.number_holidays_locaux
@@ -201,8 +200,7 @@ class HrEmployee(models.Model):
                             vals['number_of_days'] = emp.company_id.number_holidays_expat
                         holidays = self.env['hr.leave.allocation'].create(vals)
                         if holidays:
-                            holidays.action_confirm()
-                            holidays.action_validate()
+                            holidays.action_approve()
         return True
 
 

@@ -19,7 +19,7 @@ class InverseCalculation(models.TransientModel):
     def compute(self):
         for rec in self:
             payslip_obj = self.env['hr.payslip']
-            version = self.env['hr.version'].browse(rec._context.get('active_id'))
+            version = self.env['hr.version'].browse(rec.env.context.get('active_id'))
 
             total_intrant = version.wage + sum(prime.amount for prime in version.fixed_premiums_ids)
 
@@ -44,23 +44,7 @@ class InverseCalculation(models.TransientModel):
             payslip_id = payslip_obj.create(vals)
             extra_pay_initial = version.extra_pay
             try:
-                payslip_id._compute_input_line_ids()
-                input_records_to_delete = {}
-                for input_line in payslip_id.input_line_ids:
-                    input_rec = self.env['hr.payslip.input'].search(
-                        [('input_type_id', '=', input_line.input_type_id.id),
-                         ('payslip_id', '=', input_line.payslip_id.id)], limit=2)
-
-                    if len(input_rec) >= 2:
-                        input_records_to_delete[input_rec[1].id] = True
-
-                # Suppression des rubriques générées en doublon
-                self.env['hr.payslip.input'].browse(list(input_records_to_delete.keys())).unlink()
-
                 payslip_id.compute_sheet()
-
-                payslip_input_rec = self.env['hr.payslip.input'].search(
-                    [('code', '=', 'SURSA'), ('payslip_id', '=', payslip_id.id)], limit=1)
 
                 target_code = 'BRUT' if rec.type_calcul == 'brut' else 'NET'
                 target_amount = rec.montant
@@ -72,7 +56,6 @@ class InverseCalculation(models.TransientModel):
                     if abs(current_amount - target_amount) <= 1:
                         break
                     adjustment = target_amount - current_amount
-                    payslip_input_rec.amount += adjustment
                     version.extra_pay += adjustment
                     payslip_id.compute_sheet()
                     iteration += 1

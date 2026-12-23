@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Les règles de paie et les allocations mensuelles cherchent ce type par son code CONG -->
+    <record id="work_entry_type_conges_payes" model="hr.work.entry.type">
+        <field name="name">Congés payés</field>
+        <field name="code">CONG</field>
+        <field name="display_code">CP</field>
+        <field name="count_as">absence</field>
+        <field name="requires_allocation" eval="True"/>
+        <field name="employee_requests" eval="True"/>
+        <field name="leave_validation_type">both</field>
+        <field name="allocation_validation_type">hr</field>
+        <field name="request_unit">day</field>
+        <field name="unit_of_measure">day</field>
+        <field name="count_days_as">calendar</field>
+        <field name="include_public_holidays_in_duration" eval="True"/>
+    </record>
+</odoo>

@@ -3,7 +3,7 @@
 from odoo import api, fields, _, models
 from odoo.exceptions import ValidationError
 from dateutil import relativedelta
-from datetime import date
+from datetime import date, datetime, time
 import logging
 
 _logger = logging.getLogger(__name__)
@@ -25,10 +25,10 @@ class PlanningHolidays(models.Model):
     number_of_days = fields.Float("Nombre jours")
     date_first_alert = fields.Date("Date première alerte")
     date_second_alert = fields.Date("Date deuxième alerte")
-    holiday_type = fields.Many2one('hr.leave.type', "Type",
-                                   default=lambda self: self.env['hr.leave.type'].search(
+    holiday_type = fields.Many2one('hr.work.entry.type', "Type",
+                                   default=lambda self: self.env['hr.work.entry.type'].search(
                                        [('code', '=', 'CONG')], limit=1).id)
-    company_id = fields.Many2one('res.company', "Société", default=lambda self: self.env.user.company_id.id)
+    company_id = fields.Many2one('res.company', "Société", default=lambda self: self.env.company.id)
     direction_id = fields.Many2one("hr.department", "Direction", related="employee_id.direction_id")
     department_id = fields.Many2one("hr.department", "Departement", related="employee_id.department_id")
     service_id = fields.Many2one("hr.department", "Service", related="employee_id.service_id")
@@ -49,13 +49,14 @@ class PlanningHolidays(models.Model):
     def _get_number_of_days(self):
         for rec in self:
             if rec.date_from and rec.date_end:
-                date_end = fields.Datetime.from_string(rec.date_end)
-                date_from = fields.Datetime.from_string(rec.date_from)
-                leave_rec = self.env['hr.leave'].search([], limit=1)
-                if leave_rec:
-                    rec.number_of_days = 1 + leave_rec._get_number_of_days(date_from, date_end, rec.employee_id.id)['days']
+                employee = rec.employee_id
+                if employee:
+                    rec.number_of_days = employee._get_work_days_data_batch(
+                        datetime.combine(rec.date_from, time.min),
+                        datetime.combine(rec.date_end, time.max),
+                    )[employee.id]['days']
                 else:
-                    raise ValidationError(_("Impossible de déterminer le nombre de jour. Merci de contacter un administrateur"))
+                    rec.number_of_days = (rec.date_end - rec.date_from).days + 1
             else:
                 rec.number_of_days = 0
 
@@ -100,10 +101,8 @@ class PlanningHolidays(models.Model):
 
     def send_notification(self, email_id):
         for rec in self:
-            template_id = self.env['ir.model.data']._xmlid_lookup(email_id)
-
             try:
-                mail_templ = self.env['mail.template'].browse(template_id[2])
+                mail_templ = self.env.ref(email_id)
                 result = mail_templ.send_mail(res_id=rec.id, force_send=True)
                 return True
             except:

@@ -4,7 +4,7 @@
         <template id="payslip_layout">
             <div class="article">
                 <link href="/hr_payroll_ci/static/src/css/ivoire_payroll.css" rel="stylesheet"/>
-                <t t-raw="0"/>
+                <t t-out="0"/>
             </div>
 
             <div class="footer">

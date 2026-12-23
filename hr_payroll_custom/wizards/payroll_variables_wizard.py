@@ -3,7 +3,6 @@
 from odoo import api, fields, models, exceptions, _
 from odoo.exceptions import ValidationError
 import xlrd
-import base64
 
 
 class PayrollVariables(models.TransientModel):
@@ -37,8 +36,7 @@ class PayrollVariables(models.TransientModel):
                 raise ValidationError(
                     _(f"Les informations réquises n'ont pas été définies. Merci de faire le nécessaire"))
 
-            data_file = base64.b64decode(rec.data_file)
-            book = xlrd.open_workbook(file_contents=data_file)
+            book = xlrd.open_workbook(file_contents=rec.data_file.content)
             sheet_names = book.sheet_names()
             run_id = self.env['hr.payslip.run'].search([('id', '=', rec.env.context.get('active_id'))])
             if run_id:
@@ -47,13 +45,16 @@ class PayrollVariables(models.TransientModel):
                         sheet = book.sheet_by_name(name)
                         data = rec._get_compute_data(sheet)
                         for dt in data:
-                            identification = int(dt['matricule'])
+                            matricule = dt['matricule']
+                            identification = str(int(matricule)) if isinstance(matricule, float) \
+                                else str(matricule).strip()
                             if dt['code'] != rec.rule_id.code:
                                 raise ValidationError(
                                     _("le code contenu dans le fichier est différent de celui de la règle que "
                                       "vous voulez importer. Merci de faire les corrections nécessaires"))
-                            employee = self.env['hr.employee'].search([('identification_id', '=', identification)],
-                                                                      limit=1)
+                            employee = self.env['hr.employee'].search([
+                                ('identification_id', '=', identification),
+                                ('company_id', '=', run_id.company_id.id)], limit=1)
                             if employee:
                                 payslip = run_id.slip_ids.filtered(lambda s: s.employee_id == employee)
                                 if len(payslip) > 1:
@@ -73,7 +74,7 @@ class PayrollVariables(models.TransientModel):
                                         else:
                                             self.env['hr.payslip.input'].create({
                                                 'payslip_id': payslip.id,
-                                                'code': dt['code'],
+                                                'salary_rule_id': rec.rule_id.id,
                                                 'amount': dt['montant'],
                                                 'name': rec.rule_id.name
                                             })
@@ -99,8 +100,6 @@ class PayrollVariables(models.TransientModel):
                                             self.env['hr.payslip.worked_days'].create({
                                                 'payslip_id': payslip.id,
                                                 'work_entry_type_id': work_entry_type_id.id,
-                                                'code': dt['code'],
-                                                'name': rec.rule_id.name,
                                                 'number_of_days': dt['jours'],
                                                 'number_of_hours': dt['heures'],
                                             })

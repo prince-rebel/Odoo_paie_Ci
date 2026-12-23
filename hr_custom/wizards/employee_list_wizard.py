@@ -12,7 +12,7 @@ class EmployeeListWizard(models.TransientModel):
     direction_ids = fields.Many2many('hr.department','employee_list_wizard_direction_rel', string='Directions', domain=[('type', '=', 'direction')])
     department_ids = fields.Many2many('hr.department', 'employee_list_wizard_department_rel', string='Départements', domain=[('type', '=', 'department')])
     gender = fields.Selection(emergency_contacts.Type_gender, string='Genre')
-    contract_type_ids = fields.Many2many('hr.contract.type', string='Type de contrat')
+    employee_type_ids = fields.Many2many('hr.employee.type', string='Type de contrat')
 
     def generate_data(self):
         if not self.direction_ids:
@@ -33,22 +33,13 @@ class EmployeeListWizard(models.TransientModel):
             gend = (1, '=', 1)
         else:
             gend = ('gender', '=', self.gender)
-        if not self.contract_type_ids:
-            cont_typ = (1, '=', 1)
-        else:
-            cont_list = []
-            for cont in self.contract_type_ids:
-                cont_list.append(cont.id)
-            cont_typ = ('contract_type_id', 'in', cont_list)
-
         employees = self.env['hr.employee'].search([dir, dep, gend, ('active', '=', True)], order="identification_id asc")
 
         res = []
         if employees:
             for employee in employees:
-                contract = self.env['hr.version'].search([('employee_id', '=', employee.id), ('is_current', '=', True),
-                                                          cont_typ], limit=1)
-                if self.contract_type_ids and not contract:
+                contract = employee.version_id
+                if self.employee_type_ids and contract.employee_type_id not in self.employee_type_ids:
                     continue
                 status = ''
                 if employee.employee_status == 'cadre':
@@ -73,7 +64,7 @@ class EmployeeListWizard(models.TransientModel):
                     'gender': gender,
                     'status': status,
                     'salary_category': employee.salary_category_id.name if employee.salary_category_id else '',
-                    'contract_type': contract.contract_type_id.name if contract.contract_type_id else '',
+                    'contract_type': contract.employee_type_id.name if contract.employee_type_id else '',
                     'age': employee.age,
                     'birthday': employee.birthday.strftime(
                         '%d/%m/%Y') if employee.birthday else '',
@@ -110,7 +101,7 @@ class EmployeeListWizard(models.TransientModel):
     def print_report_pdf(self):
         locale = self.env.context.get('lang') or 'en_US'
         data = {'model': self._name, 'form': self.read(), 'lines': self.generate_data(),
-                'manager': self.add_hr_director_signature(), 'gender': self.gender, 'date': tools.ustr(
+                'manager': self.add_hr_director_signature(), 'gender': self.gender, 'date': str(
                 babel.dates.format_date(date=datetime.datetime.now(), format='dd MMMM y', locale=locale))}
 
         return self.env.ref('hr_custom.action_report_employee_list_pdf').report_action(self, data=data)

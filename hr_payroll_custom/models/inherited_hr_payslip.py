@@ -1,4 +1,5 @@
 from odoo import fields, models, api, _
+from odoo.fields import Command
 from dateutil import relativedelta
 from odoo.exceptions import ValidationError
 from math import ceil
@@ -6,6 +7,9 @@ import logging
 from datetime import date
 
 _logger = logging.getLogger(__name__)
+
+# Code du type de prestation « présence » d'Odoo 20 (hr.work.entry.type)
+ATTENDANCE_CODE = '002.00'
 
 
 def get_marital_status_translate(marital):
@@ -100,87 +104,44 @@ class HrPayslip(models.Model):
             else:
                 slip.mois_travailles = mois_bulletin
                 
-    @api.depends('employee_id', 'version_id', 'struct_id', 'date_from', 'date_to')
+    @api.depends('version_id.fixed_premiums_ids.amount', 'version_id.fixed_premiums_ids.prime_type_id')
     def _compute_input_line_ids(self):
+        """Ajoute au bulletin une entrée par prime fixe du dossier employé."""
+        super()._compute_input_line_ids()
         for slip in self:
-            # Récupère les inputs de base Odoo (congés, heures sup, etc.)
-            super(HrPayslip, slip)._compute_input_line_ids()
+            if slip.state != 'draft':
+                continue
+            commands = [Command.unlink(line.id) for line in slip.input_line_ids if line.is_fixed_premium]
+            commands += [Command.create(vals) for vals in slip._get_fixed_premium_input_vals()]
+            if commands:
+                slip.input_line_ids = commands
 
-            input_type_trsp_imp = self.env['hr.payslip.input.type'].search([('code', '=', 'TRSP_IMP')], limit=1)
-            bucket_imp = self.env.ref('hr_payroll_custom.input_type_autres_prim_imp', raise_if_not_found=False)
-            bucket_ni = self.env.ref('hr_payroll_custom.input_type_autres_prim_ni', raise_if_not_found=False)
+    def _get_fixed_premium_input_vals(self):
+        """Valeurs des entrées issues des primes fixes.
 
-            # Exclut TOUTES les lignes qui vont être régénérées ci-dessous depuis
-            # les primes fixes du contrat (dédiées ou libres), pour ne jamais
-            # accumuler de doublons lors des recalculs successifs du bulletin
-            # (compute_sheet() peut appeler cette méthode plusieurs fois).
-            excluded_type_ids = set(slip.version_id.fixed_premiums_ids.input_type_id.ids) if slip.version_id else set()
-            for bucket in (input_type_trsp_imp, bucket_imp, bucket_ni):
-                if bucket:
-                    excluded_type_ids.add(bucket.id)
-            res = slip.input_line_ids.filtered(
-                lambda l: l.input_type_id.id not in excluded_type_ids
-            )
-
-            payroll_input = []
-            bonus_legal = slip.employee_id.company_id.bonus_transport or 25000
-
-            if slip.version_id and slip.version_id.fixed_premiums_ids:
-                for fp in slip.version_id.fixed_premiums_ids:
-                    # Effective input type: prefer prime_type_id link, fall back to legacy input_type_id
-                    eff_input_type = (
-                        fp.prime_type_id.input_type_id if fp.prime_type_id else fp.input_type_id
-                    )
-                    if not eff_input_type:
-                        continue
-                    if eff_input_type.code == 'TRSP':
-                        # Injecter TRSP_IMP uniquement si prime > plafond légal
-                        if fp.amount > bonus_legal:
-                            if not input_type_trsp_imp:
-                                raise ValidationError(
-                                    _("Vous devez définir la prime de transport imposable avec le code "
-                                      "'TRSP_IMP' dans les autres entrées. Merci de contacter un administrateur."))
-                            payroll_input.append({
-                                'name': input_type_trsp_imp.name,
-                                'amount': fp.amount - bonus_legal,
-                                'input_type_id': input_type_trsp_imp.id
-                            })
-                    elif fp.input_type_id.premium_treatment == 'taxable' and bucket_imp:
-                        # Prime libre imposable : transite par le type "bucket" partagé
-                        # (mécanisme same_type_input_lines) pour que chaque prime
-                        # s'affiche sur le bulletin sous son propre nom.
-                        payroll_input.append({
-                            'name': fp.input_type_id.name,
-                            'amount': fp.amount,
-                            'input_type_id': bucket_imp.id,
-                        })
-                    elif fp.input_type_id.premium_treatment == 'non_taxable' and bucket_ni:
-                        payroll_input.append({
-                            'name': fp.input_type_id.name,
-                            'amount': fp.amount,
-                            'input_type_id': bucket_ni.id,
-                        })
-                    else:
-                        payroll_input.append({
-                            'name': eff_input_type.name,
-                            'amount': fp.amount,
-                            'input_type_id': eff_input_type.id
-                        })
-
-            for dico in payroll_input:
-                res += res.new(dico)
-            slip.input_line_ids = res
-
-    def _get_warnings_by_slip(self):
-        warnings_by_slip = super()._get_warnings_by_slip()
-        # Supprimer l'avertissement compte bancaire pour les employés payés en espèces
-        for slip in self.filtered(lambda s: s.employee_id.payment_method == 'espece'):
-            if slip in warnings_by_slip:
-                warnings_by_slip[slip] = [
-                    w for w in warnings_by_slip[slip]
-                    if 'bank' not in w.get('message', '').lower()
-                ]
-        return warnings_by_slip
+        La règle TRSP lit elle-même la prime de transport, plafonnée au montant légal ;
+        seul l'excédent imposable passe par une entrée (TRSP_IMP).
+        """
+        self.ensure_one()
+        vals_list = []
+        ceiling = self.company_id.bonus_transport or 30000
+        structure_rules = self.struct_id.rule_ids
+        for premium in self.version_id.fixed_premiums_ids:
+            rule = premium.prime_type_id.salary_rule_id
+            name, amount = premium.prime_type_id.name, premium.amount
+            if premium.prime_type_id.code == 'TRSP':
+                rule = self.env.ref('hr_payroll_custom.salary_rule_trsp_imp')
+                name, amount = rule.name, premium.amount - ceiling
+                if amount <= 0:
+                    continue
+            if rule and rule in structure_rules:
+                vals_list.append({
+                    'name': name,
+                    'salary_rule_id': rule.id,
+                    'amount': amount,
+                    'is_fixed_premium': True,
+                })
+        return vals_list
 
     def getDatabyCode(self, code, line_ids, field_name):
         amount = 0
@@ -206,10 +167,11 @@ class HrPayslip(models.Model):
         return cumul_amount
 
     def set_personnal_data(self):
-        self.write(
-            {'igr_part': self.employee_id.part_igr,
-             'marital_status': self.employee_id.marital,
-             })
+        for slip in self:
+            slip.write({
+                'igr_part': slip.employee_id.part_igr,
+                'marital_status': slip.employee_id.marital,
+            })
 
     def action_payslip_done(self):
         record = super(HrPayslip, self).action_payslip_done()
@@ -289,7 +251,7 @@ class HrPayslip(models.Model):
         data = []
         for rec in self:
             for line in rec.line_ids.filtered(
-                    lambda l: l.appears_on_payslip and 100 <= l.sequence < 300 and l.amount != 0):
+                    lambda l: l.salary_rule_id.appears_on_payslip != 'never' and 100 <= l.sequence < 300 and l.amount != 0):
                 if line.code in ('HS15', 'HS50', 'HS75', 'HS100'):
                     quantity = line.quantity
                 elif line.code == 'PANC':
@@ -337,10 +299,10 @@ class HrPayslip(models.Model):
         data = []
         for rec in self:
             for line in rec.line_ids.filtered(
-                    lambda td: td.appears_on_payslip and 400 <= td.sequence <= 410 and td.amount != 0):
+                    lambda td: td.salary_rule_id.appears_on_payslip != 'never' and 400 <= td.sequence <= 410 and td.amount != 0):
                 rate_employer = ''
                 total_employer = ''
-                if line.amount_select == 'percentage' and line.code not in ('ACT', 'PF', 'TAXEAP', 'TAXEFP'):
+                if line.salary_rule_id.amount_select == 'percentage' and line.code not in ('ACT', 'PF', 'TAXEAP', 'TAXEFP'):
                     rate_employee = '{0:,.2f}'.format(line.rate).replace('.', ',')
                 else:
                     rate_employee = ''
@@ -414,7 +376,7 @@ class HrPayslip(models.Model):
         data = []
         for rec in self:
             for line in rec.line_ids.filtered(
-                    lambda vd: vd.appears_on_payslip and 412 < vd.sequence <= 498 and vd.amount != 0):
+                    lambda vd: vd.salary_rule_id.appears_on_payslip != 'never' and 412 < vd.sequence <= 498 and vd.amount != 0):
                 sequence = line.sequence
                 name = line.name
                 amount = '{0:,.0f}'.format(round(line.amount)).replace(',', ' ')
@@ -426,7 +388,7 @@ class HrPayslip(models.Model):
                     amount = '{0:,.0f}'.format(int(rec.get_amount_rubrique('CMU_P') / 2)).replace(',', ' ')
                 else:
                     pass
-                if line.amount_select == 'percentage' and line.code not in ('ACT', 'PF', 'TAXEAP', 'TAXEFP'):
+                if line.salary_rule_id.amount_select == 'percentage' and line.code not in ('ACT', 'PF', 'TAXEAP', 'TAXEFP'):
                     rate_employee = line.rate
                 else:
                     rate_employee = ''
@@ -488,7 +450,7 @@ class HrPayslip(models.Model):
         data = []
         for rec in self:
             for line in rec.line_ids.filtered(
-                    lambda tfa: tfa.appears_on_payslip and 500 < tfa.sequence <= 599 and tfa.amount != 0):
+                    lambda tfa: tfa.salary_rule_id.appears_on_payslip != 'never' and 500 < tfa.sequence <= 599 and tfa.amount != 0):
                 vals_tfa = {
                     'sequence': line.sequence,
                     'name': line.name,
@@ -502,7 +464,7 @@ class HrPayslip(models.Model):
         data = []
         for rec in self:
             for line in rec.line_ids.filtered(
-                    lambda tfw: tfw.appears_on_payslip and 700 < tfw.sequence <= 799 and tfw.amount != 0):
+                    lambda tfw: tfw.salary_rule_id.appears_on_payslip != 'never' and 700 < tfw.sequence <= 799 and tfw.amount != 0):
                 vals_tfw = {
                     'sequence': line.sequence,
                     'name': line.name,
@@ -554,7 +516,7 @@ class HrPayslip(models.Model):
 
     def get_leave(self, employee, date_from, date_to):
         leaves_taken = self.env['hr.leave'].search([('employee_id', '=', employee.id),
-                                                    ('holiday_status_id.code', '=', 'CONG'),
+                                                    ('work_entry_type_id.code', '=', 'CONG'),
                                                     ('request_date_from', '>=', date_from),
                                                     ('request_date_to', '<=', date_to)])
         total_number_of_days_taked = 0
@@ -736,7 +698,7 @@ class HrPayslip(models.Model):
         for rec in self:
             # 0- rechercher le congé validé de l'employé et pas pris en compte dans la paye
             validated_leave = self.env['hr.leave'].search([('employee_id', '=', rec.employee_id.id),
-                                                           ('holiday_status_id.code', '=', 'CONG'),
+                                                           ('work_entry_type_id.code', '=', 'CONG'),
                                                            ('state', '=', 'validate'), ('payslip_status', '=', False),
                                                            ('to_pay', '=', True)], limit=1)
             rec.get_cumul_holiday()
@@ -753,29 +715,28 @@ class HrPayslip(models.Model):
                                                                          ('payslip_id', '=', rec.id)])
                 if len(other_entries) == 1:
                     other_entries.amount = rec.compute_leave_amount(rec.employee_id.id,
-                                                                    validated_leave.number_of_days_display)[0]
-                    other_entries.number_days_off = validated_leave.number_of_days_display
+                                                                    validated_leave.number_of_days)
+                    other_entries.number_days_off = validated_leave.number_of_days
 
                 if not other_entries:
-                    salary_rule = self.env['hr.payslip.input.type'].search([('code', '=', 'CONG')], limit=1)
+                    salary_rule = self.env.ref('hr_payroll_custom.salary_rule_cong')
                     vals = {
-                        # contract_id supprimé en Odoo 19 (hr.payslip.input n'a plus ce champ)
                         'payslip_id': rec.id,
                         'name': salary_rule.name,
-                        'input_type_id': salary_rule.id,
-                        'number_days_off': validated_leave.number_of_days_display,
-                        'amount': rec.compute_leave_amount(rec.employee_id.id, validated_leave.number_of_days_display)
+                        'salary_rule_id': salary_rule.id,
+                        'number_days_off': validated_leave.number_of_days,
+                        'amount': rec.compute_leave_amount(rec.employee_id.id, validated_leave.number_of_days)
                     }
                     self.env['hr.payslip.input'].create(vals)
                 validated_leave.write({'payslip_status': True})
 
                 # 3- Rechercher dans les jours travaillés, le work100 et faire les corrections necessaires
-                works_days = self.env['hr.payslip.worked_days'].search([('code', '=', 'WORK100'),
+                works_days = self.env['hr.payslip.worked_days'].search([('code', '=', ATTENDANCE_CODE),
                                                                         ('payslip_id', '=', rec.id)], limit=1)
                 # validated_leave.request_date_from
                 if rec.date_from <= validated_leave.request_date_from and validated_leave.request_date_to <= rec.date_to:
                     works_days.number_of_days = max(
-                        works_days.number_of_days - (validated_leave.number_of_days_display + 1), 0)
+                        works_days.number_of_days - (validated_leave.number_of_days + 1), 0)
                     works_days.number_of_hours = max((works_days.number_of_days * 173.33) / 30, 0)
                 elif validated_leave.request_date_from < rec.date_to < validated_leave.request_date_to:
                     # En Odoo 19, ces champs sont des Date — pas besoin de from_string()
@@ -802,56 +763,21 @@ class HrPayslip(models.Model):
                     rec.number_days_off = line.number_days_off
                 if line.code in {'RQ_CONG', 'RQ_CNGP'}:
                     rec.number_remaining_days_leave = line.number_days_off
-                    
-    
 
-
-    def _get_worked_day_lines(self, domain=None, check_out_of_version=True):
-        self.ensure_one()
-        record = super(HrPayslip, self)._get_worked_day_lines(domain=domain, check_out_of_version=check_out_of_version)
-        work100_rec = self.env['hr.work.entry.type'].search([('code', '=', 'WORK100')], limit=1)
-        if not work100_rec:
-            raise ValidationError(
-                _("Le code WORK100 des jours travaillés n'est pas défini. Merci de faire le nécessaire "
-                  "ou de contacter un administrateur"))
-        for line in record:
-            if line['work_entry_type_id'] == work100_rec.id:
-                line['number_of_days'] = 30.0
-                line['number_of_hours'] = 173.33
-        return record
-
-    def deletion_input_duplicates(self):
-        for slip in self:
-            id_input = [input_line.id for input_line in slip.input_line_ids]
-            moitie = len(id_input) / 2
-            for input_line in slip.input_line_ids:
-                if input_line.id in id_input[0:int(moitie)]:
-                    input_line.unlink()
-
+    def _get_worked_day_lines(self, *args, **kwargs):
+        """Le mois de présence est payé sur une base fixe de 30 jours et 173,33 heures."""
+        lines = super()._get_worked_day_lines(*args, **kwargs)
+        attendance_types = self.env['hr.work.entry.type'].search([('code', '=', ATTENDANCE_CODE)])
+        attendance_lines = [line for line in lines if line['work_entry_type_id'] in attendance_types.ids]
+        for index, line in enumerate(attendance_lines):
+            # plusieurs lignes si le dossier change en cours de mois : le forfait ne compte qu'une fois
+            line['number_of_days'] = 0.0 if index else 30.0
+            line['number_of_hours'] = 0.0 if index else 173.33
+        return lines
 
 
 class HrPayrollInput(models.Model):
     _inherit = "hr.payslip.input"
 
     number_days_off = fields.Integer('Nombre de jour de congé', default=0)
-
-
-class HrPayrollRun(models.Model):
-    _inherit = "hr.payslip.run"
-
-    def generate_payslips(self, version_ids=None, employee_ids=None):
-        result = super().generate_payslips(version_ids=version_ids, employee_ids=employee_ids)
-        self.compute_payslip_input_line_ids()
-        self.deletion_payslip_input_duplicates()
-        return result
-
-    def compute_payslip_input_line_ids(self):
-        for run in self:
-            for slip in run.slip_ids:
-                slip._compute_input_line_ids()
-                slip.compute_sheet()
-
-    def deletion_payslip_input_duplicates(self):
-        for run in self:
-            for slip in run.slip_ids:
-                slip.deletion_input_duplicates()
+    is_fixed_premium = fields.Boolean('Issue des primes fixes', readonly=True, copy=False)

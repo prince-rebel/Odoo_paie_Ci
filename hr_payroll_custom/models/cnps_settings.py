@@ -24,7 +24,7 @@ class CnpsCotisationTemplate(models.Model):
     _order = "sequence"
 
     name = fields.Char("Designation")
-    company_id = fields.Many2one("res.company", "Société", default=lambda self: self.env.user.company_id.id)
+    company_id = fields.Many2one("res.company", "Société", default=lambda self: self.env.company.id)
     rate = fields.Float("Taux") #taux
     sequence = fields.Integer("Sequence", default=10)
     active = fields.Boolean("Actif", default=True)

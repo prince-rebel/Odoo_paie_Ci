@@ -7,7 +7,6 @@
             <field name="model">hr.employee</field>
             <field name="report_type">qweb-pdf</field>
             <field name="report_name">hr_custom.report_work_certificate</field>
-            <field name="report_file">hr_custom.report_work_certificate</field>
             <field name="print_report_name">'Attestation de travail - %s' % (object.identification_id)</field>
             <field name="binding_model_id" ref="model_hr_employee"/>
             <field name="binding_type">report</field>
@@ -18,7 +17,6 @@
             <field name="model">hr.employee</field>
             <field name="report_type">xlsx</field>
             <field name="report_name">hr_custom.report_employee_resignation</field>
-            <field name="report_file">hr_custom.report_employee_resignation</field>
             <field name="print_report_name">'Liste des départs des employés'</field>
         </record>
 
@@ -27,7 +25,6 @@
             <field name="model">hr.employee</field>
             <field name="report_type">qweb-pdf</field>
             <field name="report_name">hr_custom.report_employee_resignation_pdf</field>
-            <field name="report_file">hr_custom.report_employee_resignation_pdf</field>
             <field name="print_report_name">'Liste des départs des employés'</field>
             <field name="paperformat_id" ref="hr_custom.paper_format_landscape"/>
         </record>
@@ -37,7 +34,6 @@
             <field name="model">hr_custom.work_accident</field>
             <field name="report_type">xlsx</field>
             <field name="report_name">hr_custom.report_work_accident_xls</field>
-            <field name="report_file">hr_custom.report_work_accident_xls</field>
             <field name="print_report_name">'Liste des accidents de travail'</field>
         </record>
 
@@ -46,7 +42,6 @@
             <field name="model">hr_custom.work_accident</field>
             <field name="report_type">qweb-pdf</field>
             <field name="report_name">hr_custom.report_work_accident_pdf</field>
-            <field name="report_file">hr_custom.report_work_accident_pdf</field>
             <field name="print_report_name">'Liste des accidents de travail'</field>
             <field name="paperformat_id" ref="hr_custom.paper_format_landscape"/>
         </record>
@@ -56,7 +51,6 @@
             <field name="model">hr.employee</field>
             <field name="report_type">xlsx</field>
             <field name="report_name">hr_custom.report_recruits_per_period_wizard</field>
-            <field name="report_file">hr_custom.report_recruits_per_period_wizard</field>
             <field name="print_report_name">'Liste des nouvellels recrues'</field>
         </record>
 
@@ -65,7 +59,6 @@
             <field name="model">hr.employee</field>
             <field name="report_type">qweb-pdf</field>
             <field name="report_name">hr_custom.report_recruits_per_period_wizard_pdf</field>
-            <field name="report_file">hr_custom.report_recruits_per_period_wizard_pdf</field>
             <field name="print_report_name">'Liste des nouvellels recrues'</field>
             <field name="paperformat_id" ref="hr_custom.paper_format_landscape"/>
         </record>
@@ -75,7 +68,6 @@
             <field name="model">hr.employee</field>
             <field name="report_type">qweb-pdf</field>
             <field name="report_name">hr_custom.report_employee_list_pdf</field>
-            <field name="report_file">hr_custom.report_employee_list_pdf</field>
             <field name="print_report_name">'Liste du personnel'</field>
             <field name="paperformat_id" ref="hr_custom.paper_format_landscape"/>
         </record>
@@ -85,7 +77,6 @@
             <field name="model">hr.employee</field>
             <field name="report_type">xlsx</field>
             <field name="report_name">hr_custom.report_employee_list_xls</field>
-            <field name="report_file">hr_custom.report_employee_list_xls</field>
             <field name="print_report_name">'Liste du personnel'</field>
         </record>
 

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Calcul Salarial Côte d\'Ivoire',
-    'version': '19.0.1.0.0',
+    'version': '20.0.1.0.0',
     'category': 'Human Resources/Payroll',
     'summary': 'Calcul inversé du sursalaire pour atteindre un net souhaité - Côte d\'Ivoire',
     'description': """
@@ -53,7 +53,7 @@ Barème ITS 2025 :
     ],
     'data': [
         'views/hr_contract_views.xml',
-        'security/ir.model.access.csv',
+        'security/ir.access.csv',
     ],
     'installable': True,
     'application': False,

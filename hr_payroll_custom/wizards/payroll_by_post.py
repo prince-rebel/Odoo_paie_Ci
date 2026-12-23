@@ -11,7 +11,7 @@ class PayrollByPost(models.TransientModel):
     date_from = fields.Date('Date de début')
     date_to = fields.Date('Date de fin')
     rule_id = fields.Many2one('hr.salary.rule', 'Règle', domain="[('appears_on_payroll','=',True)]")
-    company_id = fields.Many2one('res.company', 'Compagnie', default=lambda self: self.env.user.company_id.id)
+    company_id = fields.Many2one('res.company', 'Compagnie', default=lambda self: self.env.company.id)
 
     def compute_cumulative_amount(self):
         for rec in self:
@@ -20,7 +20,8 @@ class PayrollByPost(models.TransientModel):
             date_to = rec.date_to
             if not (code and date_to and date_to):
                 raise ValidationError(_("Vous devez définir les différentes dates et la société pour générer le rapport."))
-            employees = self.env['hr.employee'].search([('active', 'in', (True, False))])
+            employees = self.env['hr.employee'].search([('active', 'in', (True, False)),
+                                                         ('company_id', '=', rec.company_id.id)])
             payslip = self.env['hr.payslip']
             res = []
             if not rec.rule_id.imputation_type:

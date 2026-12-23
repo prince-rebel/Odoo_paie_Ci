@@ -230,7 +230,6 @@
                                                     <t t-if="line.date">
                                                         <span t-out="line.date.strftime('%d/%m/%Y')"/>
                                                     </t>
-                                                    <t t-else=""/>
                                                 </td>
                                                 <td style="border:1px solid black;text-align:center">
                                                     <span t-out="'{0:,.0f}'.format(round(line.amount_total)).replace(',', ' ')"/>

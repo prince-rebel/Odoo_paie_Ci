@@ -13,7 +13,7 @@ class FdfpMonthly(models.Model):
     name = fields.Char('Nom')
     date_from = fields.Date('Date de début')
     date_to = fields.Date('Date de fin')
-    company_id = fields.Many2one('res.company', 'Compagnie', default=lambda self: self.env.user.company_id.id)
+    company_id = fields.Many2one('res.company', 'Compagnie', default=lambda self: self.env.company.id)
     line_ids = fields.One2many('hr_payroll_custom.fdfp_monthly_line', 'fdfp_monthly_id', "lignes")
     headcount_by_category_ids = fields.One2many("hr_payroll_custom.headcount_by_category", 'fdfp_monthly_id', 'Effectif par catégorie')
     salaries_number = fields.Integer("Effectif des salariés")

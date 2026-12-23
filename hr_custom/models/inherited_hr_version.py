@@ -12,8 +12,8 @@ _logger = logging.getLogger(__name__)
 class HrVersion(models.Model):
     _inherit = 'hr.version'
 
-    # En Odoo 19, department_id existe déjà sur hr.version — on restreint le domaine
-    department_id = fields.Many2one('hr.department', domain="[('type', '=', 'direction')]")
+    # Repris tel quel sur hr.employee (_inherits) : un seul département par dossier.
+    department_id = fields.Many2one(domain="[('type', '=', 'department')]")
     salary_category_id = fields.Many2one('hr_custom.salary_category', 'Catégorie salariale',
                                          help="Catégorie salariale. Ex: CV-1,M III-1")
 
@@ -33,39 +33,33 @@ class HrVersion(models.Model):
         """
         Vérifie les dates de fin de contrat et de fin de période d'essai
         et envoie des emails de notification aux responsables.
-        En Odoo 19, hr.contract est remplacé par hr.version.
-        L'état 'open' est remplacé par is_current=True / is_in_contract=True.
+        Chaque société utilise ses propres délais d'alerte.
         """
-        today = datetime.today()
-        config_rc = self.env['res.company'].search([], limit=1)
+        today = fields.Date.context_today(self)
+        trial_template_id = self.env.ref('hr_custom.template_end_trial_period').id
+        contract_template_id = self.env.ref('hr_custom.template_end_contract').id
 
-        # Dossiers dont la période d'essai arrive à échéance
-        versions_trial = self.env['hr.version'].search([
-            ('trial_date_end', '=',
-             str(today + relativedelta(days=config_rc.alert_trial_contract_expiry))[:10]),
-            ('is_current', '=', True),
-        ])
-        # Dossiers des non-cadres arrivant à expiration
-        versions_not_cadre = self.env['hr.version'].search([
-            ('contract_date_end', '=',
-             str(today + relativedelta(days=config_rc.alert_contract_expiry_non_cadre))[:10]),
-            ('is_in_contract', '=', True),
-            ('employee_id.employee_status', 'not in', ('cadre', 'csup')),
-        ])
-        # Dossiers des cadres arrivant à expiration
-        versions_cadre = self.env['hr.version'].search([
-            ('contract_date_end', '=',
-             str(today + relativedelta(days=config_rc.alert_contract_expiry_cadre))[:10]),
-            ('is_in_contract', '=', True),
-            ('employee_id.employee_status', 'in', ('cadre', 'csup')),
-        ])
+        def expiring(company, field_name, delay):
+            # is_current et is_in_contract sont calculés sans être stockés : ils ne peuvent pas servir de domaine
+            return self.env['hr.version'].search([
+                ('company_id', '=', company.id),
+                ('employee_id', '!=', False),
+                (field_name, '=', today + relativedelta(days=delay)),
+            ])
 
-        if versions_trial:
-            email_template_id = self.env.ref('hr_custom.template_end_trial_period').id
-            self.send_alert_contract(email_template_id, versions_trial)
+        for company in self.env['res.company'].search([]):
+            # Dossiers dont la période d'essai arrive à échéance
+            trial = expiring(company, 'trial_date_end', company.alert_trial_contract_expiry)
+            trial = trial.filtered('is_current')
+            # Dossiers des cadres et des non-cadres arrivant à expiration
+            executives = expiring(company, 'contract_date_end', company.alert_contract_expiry_cadre)
+            executives = executives.filtered(
+                lambda v: v.is_in_contract and v.employee_id.employee_status in ('cadre', 'csup'))
+            others = expiring(company, 'contract_date_end', company.alert_contract_expiry_non_cadre)
+            others = others.filtered(
+                lambda v: v.is_in_contract and v.employee_id.employee_status not in ('cadre', 'csup'))
 
-        email_template_id = self.env.ref('hr_custom.template_end_contract').id
-        if versions_not_cadre:
-            self.send_alert_contract(email_template_id, versions_not_cadre)
-        if versions_cadre:
-            self.send_alert_contract(email_template_id, versions_cadre)
+            if trial:
+                self.send_alert_contract(trial_template_id, trial)
+            if executives or others:
+                self.send_alert_contract(contract_template_id, executives | others)

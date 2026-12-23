@@ -34,7 +34,7 @@ class CnpsMonthly(models.Model):
     date_to = fields.Date("Date de fin")
     slip_ids = fields.Many2many("hr.payslip", 'slip_id', "Bulletins_de_paie")
     slips_count = fields.Integer(compute='_compute_slips_count', string='Nombre de bulletins de paie', store=True)
-    company_id = fields.Many2one('res.company', "Société", default=lambda self: self.env.user.company_id.id)
+    company_id = fields.Many2one('res.company', "Société", default=lambda self: self.env.company.id)
     total_employee = fields.Integer("Nombre total d'employés", compute='_get_total', store=True)
     total_cnps_base = fields.Float("Total assiette CNPS", compute='_get_total', store=True, digits=(12, 0)) #total_assiette_cnps
     total_other_base = fields.Float('Autre total assiette', compute='_get_total', store=True, digits=(12, 0)) #total_assiette_other
@@ -171,7 +171,7 @@ class CnpsMonthly(models.Model):
 
     def export_xls(self):
         for rec in self:
-            context = self._context
+            context = self.env.context
             rec.ensure_one()
             data = {}
             data['ids'] = rec.id
@@ -184,7 +184,7 @@ class CnpsMonthlyLine(models.Model):
     _description = "Ligne CNPS mensuel"
     _order = "employee_id"
 
-    name = fields.Char('Matricule', related="employee_id.registration_number", store=True)
+    name = fields.Char('Matricule', related="employee_id.identification_id", store=True)
     employee_id = fields.Many2one('hr.employee', 'Employé')
     type = fields.Selection(cnps_settings.Type_employee, 'Type', default=False)
     cnps_slice_id = fields.Many2one('hr_payroll_custom.cnps_slice', 'Tranche') #tranche_id

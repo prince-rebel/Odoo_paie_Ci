@@ -2,11 +2,33 @@
 <odoo>
     <data>
 
+        <!-- Menu propre au module : ne dépend pas des identifiants de menu de la Paie Enterprise -->
+        <menuitem
+                id="menu_payroll_ci_root"
+                name="Paie Côte d'Ivoire"
+                sequence="186"
+                groups="hr_payroll.group_hr_payroll_user"/>
+
+        <menuitem
+                id="menu_payroll_configuration"
+                name="Configuration"
+                parent="hr_payroll_custom.menu_payroll_ci_root"
+                sequence="99"
+                groups="hr_payroll.group_hr_payroll_manager"/>
+
+        <menuitem
+                id="menu_prime_type"
+                name="Types de primes"
+                parent="hr_payroll_custom.menu_payroll_configuration"
+                action="hr_payroll_custom.prime_type_action"
+                sequence="5"
+                groups="hr_payroll.group_hr_payroll_manager"/>
+
         <menuitem
                 id="pay_report_menu"
                 name="Rapport de paye"
                 sequence="74"
-                parent="hr_work_entry_enterprise.menu_hr_payroll_root"
+                parent="hr_payroll_custom.menu_payroll_ci_root"
                 groups="hr_payroll.group_hr_payroll_user"/>
 
         <menuitem
@@ -47,7 +69,7 @@
         <menuitem
                 id="balance_any_account_menu"
                 name="Solde de tout compte"
-                parent="hr_work_entry_enterprise.menu_hr_payroll_root"
+                parent="hr_payroll_custom.menu_payroll_ci_root"
                 sequence="74"
                 action="balance_any_account_act_window"
                 groups="hr_payroll.group_hr_payroll_user"/>
@@ -60,7 +82,7 @@
         <menuitem
                 id="payroll_declaration_menu"
                 name="Déclaration de paie"
-                parent="hr_work_entry_enterprise.menu_hr_payroll_root"
+                parent="hr_payroll_custom.menu_payroll_ci_root"
                 sequence="76"
                 groups="hr_payroll.group_hr_payroll_user"/>
 
@@ -145,7 +167,7 @@
         <menuitem
                 id="payroll_declaration_config_menu"
                 name="Déclaration Fiscale/Sociale"
-                parent="hr_work_entry_enterprise.menu_hr_payroll_configuration"
+                parent="hr_payroll_custom.menu_payroll_configuration"
                 sequence="90"
                 groups="hr_payroll.group_hr_payroll_user"/>
 

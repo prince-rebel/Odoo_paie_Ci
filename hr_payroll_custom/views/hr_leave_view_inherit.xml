@@ -1,30 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <data>
-        <record id="hr_leave_form_inherit" model="ir.ui.view">
-            <field name="name">hr_payroll_custom.hr_leave.form</field>
-            <field name="model">hr.leave</field>
-            <field name="inherit_id" ref="hr_payroll_holidays.hr_leave_view_form_inherit"/>
-            <field name="priority" eval="8"/>
-            <field name="arch" type="xml">
-                <field name="payslip_state" position="attributes">
-                    <attribute name="invisible">1</attribute>
-                </field>
+    <record id="hr_leave_form_inherit" model="ir.ui.view">
+        <field name="name">hr_payroll_custom.hr_leave.form</field>
+        <field name="model">hr.leave</field>
+        <field name="inherit_id" ref="hr_holidays.hr_leave_view_form"/>
+        <field name="arch" type="xml">
+            <field name="work_entry_type_id" position="after">
+                <field name="to_pay" groups="hr_payroll.group_hr_payroll_user"/>
+                <field name="payslip_status" readonly="1" invisible="not to_pay"
+                       groups="hr_payroll.group_hr_payroll_user"/>
             </field>
-        </record>
-
-        <!-- <record id="hr_leave_tree_inherit" model="ir.ui.view">
-            <field name="name">hr_payroll_custom.hr_leave.tree</field>
-            <field name="model">hr.leave</field>
-            <field name="inherit_id" ref="hr_payroll_holidays.hr_leave_view_tree_inherit_payroll"/>
-            <field name="priority" eval="8"/>
-            <field name="arch" type="xml">
-                <field name="payslip_state" position="replace">
-                    <field name="to_pay" widget="boolean_button"/>
-                    <field name="payslip_status" modifiers="{'invisible': [('to_pay', '!=', True)]}"/>
-                </field>
-            </field>
-        </record> -->
-
-    </data>
+        </field>
+    </record>
 </odoo>

@@ -2,7 +2,6 @@
 
 from odoo import api, fields, models, exceptions, _
 import xlrd
-import base64
 
 
 class ImportAdvantages(models.TransientModel):
@@ -27,20 +26,23 @@ class ImportAdvantages(models.TransientModel):
             return False
 
     def compute_data(self):
-        data_file = base64.b64decode(self.data_file)
-        book = xlrd.open_workbook(file_contents=data_file)
+        statement = self.env['hr_payroll_custom.statement_disa'].browse(self.env.context.get('active_id'))
+        book = xlrd.open_workbook(file_contents=self.data_file.content)
         sheet_names = book.sheet_names()
         if sheet_names:
             for name in sheet_names:
                 sheet = book.sheet_by_name(name)
                 data = self._get_compute_data(sheet)
                 for dt in data:
-                    identification = int(dt['identification_id'])
-                    id_employee = self.env['hr.employee'].search([('identification_id', '=', identification)],
-                                                                 limit=1).id
+                    matricule = dt['identification_id']
+                    identification = str(int(matricule)) if isinstance(matricule, float) \
+                        else str(matricule).strip()
+                    id_employee = self.env['hr.employee'].search([
+                        ('identification_id', '=', identification),
+                        ('company_id', '=', statement.company_id.id)], limit=1).id
                     record_employe = self.env['hr_payroll_custom.statement_disa_line'].search([('employee_id', '=', id_employee),
                                                                                    ('disa_id', '=',
-                                                                                    self._context.get('active_id'))])
+                                                                                    self.env.context.get('active_id'))])
                     if record_employe:
                         record_employe.natural_advantage = dt['natural_advantage']
                     else:

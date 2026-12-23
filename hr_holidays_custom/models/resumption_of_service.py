@@ -68,7 +68,7 @@ class ReportResumptionOfService(models.AbstractModel):
                                     "que c'est une erreur."))
         else:
             locale = self.env.context.get('lang') or 'en_US'
-            date_of_recovery = tools.ustr(
+            date_of_recovery = str(
                 babel.dates.format_date(date=docs.resumption_date, format='dd MMMM y', locale=locale))
 
             return {

@@ -27,37 +27,37 @@
                                         <td style="border:none;border-bottom:1px solid black;font-size:12px">PERIODE
                                             D'IMPOSITION:
                                             <span style="margin-left:43px">
-                                                <span t-esc="o.date_from.strftime('%m')" style="margin-left:10px"/>
+                                                <span t-out="o.date_from.strftime('%m')" style="margin-left:10px"/>
                                             </span>
                                             <t t-if="3 >= int(o.date_from.strftime('%m')) and int(o.date_from.strftime('%m'))>=1">
                                                 <t t-set="quarter" t-value="1"/>
                                                 <span style="margin-left:20px">0
-                                                    <t t-esc="quarter"/>
+                                                    <t t-out="quarter"/>
                                                 </span>
                                             </t>
                                             <t t-if="int(o.date_from.strftime('%m'))>3 and  6>=int(o.date_from.strftime('%m'))">
                                                 <t t-set="quarter" t-value="2"/>
                                                 <span style="margin-left:20px">0
-                                                    <t t-esc="quarter"/>
+                                                    <t t-out="quarter"/>
                                                 </span>
                                             </t>
                                             <t t-if="9 >= int(o.date_from.strftime('%m')) and int(o.date_from.strftime('%m'))>6">
                                                 <t t-set="quarter" t-value="3"/>
                                                 <span style="margin-left:20px">0
-                                                    <t t-esc="quarter"/>
+                                                    <t t-out="quarter"/>
                                                 </span>
                                             </t>
                                             <t t-if="12 >= int(o.date_from.strftime('%m')) and int(o.date_from.strftime('%m'))>9">
                                                 <t t-set="quarter" t-value="4"/>
                                                 <span style="margin-left:20px">0
-                                                    <t t-esc="quarter"/>
+                                                    <t t-out="quarter"/>
                                                 </span>
                                             </t>
-                                            <span t-esc="o.date_from.strftime('%Y')" style="margin-left:14px"/>
+                                            <span t-out="o.date_from.strftime('%Y')" style="margin-left:14px"/>
                                         </td>
                                         <td style="border:none;font-size:12px">
                                             <b>No de COMPTE :
-                                                <span t-esc="o.company_id.account_number"/>
+                                                <span t-out="o.company_id.account_number"/>
                                             </b>
                                         </td>
                                     </tr>
@@ -70,7 +70,7 @@
                                                     </td>
                                                     <td colspan="3" style="border:none;">
                                                         <b>
-                                                            <span t-esc="o.company_id.name"/>
+                                                            <span t-out="o.company_id.name"/>
                                                         </b>
                                                     </td>
                                                     <!--<td style="border:none;"/>
@@ -82,7 +82,7 @@
                                                     </td>
                                                     <td colspan="3" style="border:none;">
                                                         <b>
-                                                            <span t-esc="o.company_id.activity_label"/>
+                                                            <span t-out="o.company_id.activity_label"/>
                                                         </b>
                                                     </td>
                                                     <!--<td style="border:none;"/>
@@ -94,7 +94,7 @@
                                                     </td>
                                                     <td colspan="3" style="border:none;">
                                                         <b>
-                                                            <span t-esc="o.company_id.legal_status"/>
+                                                            <span t-out="o.company_id.legal_status"/>
                                                         </b>
                                                     </td>
                                                     <!-- <td style="border:none;"/>
@@ -106,7 +106,7 @@
                                                     </td>
                                                     <td width="180px" style="border:none;">
                                                         <b>
-                                                            <span t-esc="o.company_id.address"/>
+                                                            <span t-out="o.company_id.address"/>
                                                         </b>
                                                     </td>
                                                     <td style="border:none;">
@@ -114,7 +114,7 @@
                                                     </td>
                                                     <td style="border:none;">
                                                         <b>
-                                                            <span t-esc="o.company_id.phone"/>
+                                                            <span t-out="o.company_id.phone"/>
                                                         </b>
                                                     </td>
                                                 </tr>
@@ -124,7 +124,7 @@
                                                     </td>
                                                     <td colspan="3" style="border:none;">
                                                         <b>
-                                                            <span t-esc="o.company_id.tax_base_service"/>
+                                                            <span t-out="o.company_id.tax_base_service"/>
                                                         </b>
                                                     </td>
                                                     <!--<td style="border:none;"/>
@@ -140,7 +140,7 @@
                                                     </td>
                                                     <td style="border:none;">
                                                         <b>
-                                                            <span t-esc="o.salaries_number"/>
+                                                            <span t-out="o.salaries_number"/>
                                                         </b>
                                                     </td>
                                                 </tr>
@@ -148,25 +148,25 @@
                                                 <tr style="border:none;">
                                                     <td style="border:none;">CADRES:</td>
                                                     <td style="border:none;">
-                                                        <span t-esc="o.executive_number"/>
+                                                        <span t-out="o.executive_number"/>
                                                     </td>
                                                 </tr>
                                                 <tr style="border:none;">
                                                     <td style="border:none;">MAITRISES:</td>
                                                     <td style="border:none;">
-                                                        <span t-esc="o.agent_control_number"/>
+                                                        <span t-out="o.agent_control_number"/>
                                                     </td>
                                                 </tr>
                                                 <tr style="border:none;">
                                                     <td style="border:none;">EMPLOYES:</td>
                                                     <td style="border:none;">
-                                                        <span t-esc="o.employee_number"/>
+                                                        <span t-out="o.employee_number"/>
                                                     </td>
                                                 </tr>
                                                 <tr style="border:none;">
                                                     <td style="border:none;">OUVRIERS:</td>
                                                     <td style="border:none;">
-                                                        <span t-esc="o.worker_number"/>
+                                                        <span t-out="o.worker_number"/>
                                                     </td>
                                                 </tr>
                                             </table>
@@ -196,21 +196,21 @@
                                     <t t-foreach="o.line_ids" t-as="line">
                                         <tr>
                                             <td style="border:None;text-align:left">
-                                                <span t-esc="line.rule_id.name"/>
+                                                <span t-out="line.rule_id.name"/>
                                             </td>
                                             <td style="border:None;text-align:center;border-left:1px solid black;border-right:1px solid black">
                                                 <b>
-                                                    <span t-esc="'{0:,.0f}'.format(round(line.gross_salary)).replace(',', ' ')"/>
+                                                    <span t-out="'{0:,.0f}'.format(round(line.gross_salary)).replace(',', ' ')"/>
                                                 </b>
                                             </td>
                                             <td style="border:None;text-align:center;border-left:1px solid black;border-right:1px solid black">
                                                 <b>
-                                                    <span t-esc="line.rate"/>
+                                                    <span t-out="line.rate"/>
                                                 </b>
                                             </td>
                                             <td style="border:None;text-align:center;border-left:1px solid black;">
                                                 <b>
-                                                    <span t-esc="'{0:,.0f}'.format(round(line.monthly_amount)).replace(',', ' ')"/>
+                                                    <span t-out="'{0:,.0f}'.format(round(line.monthly_amount)).replace(',', ' ')"/>
                                                 </b>
                                             </td>
                                         </tr>
@@ -224,7 +224,7 @@
                                                     <tr style="border:none;">
                                                         <td style="border:none;">
                                                             Règlement joint à l'ordre de "FDFP
-                                                            <span t-esc="reg.rule_id.name"/> "
+                                                            <span t-out="reg.rule_id.name"/> "
                                                         </td>
                                                         <td style="border:none;"/>
                                                     </tr>
@@ -239,7 +239,7 @@
                                                             Numéraire
                                                         </td>
                                                         <td style="border:none;margin-left:25px;">
-                                                            <span t-esc="'{0:,.0f}'.format(reg.monthly_amount).replace(',', ' ')"/>
+                                                            <span t-out="'{0:,.0f}'.format(reg.monthly_amount).replace(',', ' ')"/>
                                                         </td>
                                                     </tr>
                                                 </t>
@@ -250,7 +250,7 @@
                                                         <b>* CUMUL FPC A CE JOUR (1):</b>
                                                     </td>
                                                     <td style="border:none;">
-                                                        <span t-esc="'{0:,.0f}'.format(o.cumulative_amount_fpc).replace(',', ' ')"/>
+                                                        <span t-out="'{0:,.0f}'.format(o.cumulative_amount_fpc).replace(',', ' ')"/>
                                                     </td>
                                                 </tr>
                                                 <tr style="border:none;">
@@ -316,8 +316,8 @@
                                     <td style="border:none;width:40%">
                                         <p style="text-align:center;margin-left:60px;font-size:15px;padding-top:20px">
                                             <br/>
-                                            A<span t-esc="o.company_id.city"/>, le
-                                            <span t-esc="datetime.datetime.now().strftime('%d/%m/%Y')"/>
+                                            A<span t-out="o.company_id.city"/>, le
+                                            <span t-out="datetime.datetime.now().strftime('%d/%m/%Y')"/>
                                             <br/>
                                             Signature et cachet
                                         </p>

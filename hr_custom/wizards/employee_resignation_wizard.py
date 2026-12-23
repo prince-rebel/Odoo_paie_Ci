@@ -15,7 +15,7 @@ class EmployeeResignation(models.TransientModel):
     departure_reason_ids = fields.Many2many('hr.departure.reason', string='Motif de départ',
                                             help="Selectionnez les motifs pour lesquels vous désirez voir dans le "
                                                  "rapport. Laissez le champ vide si vous souhaitez voir tous les motifs")
-    company_id = fields.Many2one('res.company','Société', default=lambda self: self.env.user.company_id.id)
+    company_id = fields.Many2one('res.company','Société', default=lambda self: self.env.company.id)
 
     def computeEmployeeResignation(self):
         motif_list = []
@@ -56,10 +56,10 @@ class EmployeeResignation(models.TransientModel):
                     gender = 'other'
 
                 contract_type_id = ''
-                contrat_empl = self.env['hr.version'].search([('employee_id', '=', emp.id), ('is_current', '=', True)], limit=1)
+                contrat_empl = emp.version_id
 
                 if contrat_empl:
-                    contract_type_id = contrat_empl.contract_type_id.name
+                    contract_type_id = contrat_empl.employee_type_id.name
                     cat = contrat_empl.salary_category_id.name if contrat_empl.salary_category_id else ''
                 else:
                     cat = emp.salary_category_id.name if emp.salary_category_id else ''
@@ -117,7 +117,7 @@ class EmployeeResignation(models.TransientModel):
         locale = self.env.context.get('lang') or 'en_US'
         data = {'model': self._name, 'form': self.read(), 'motifs': self.computeEmployeeResignation(),
                 'manager': self.add_hr_manager_signature(),
-                'date': tools.ustr(
+                'date': str(
                     babel.dates.format_date(date=datetime.datetime.now(), format='dd MMMM y', locale=locale))
                 }
         return self.env.ref('hr_custom.action_employee_resignation_pdf').report_action(self, data=data)

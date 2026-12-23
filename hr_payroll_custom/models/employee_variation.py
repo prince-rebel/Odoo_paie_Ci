@@ -26,8 +26,8 @@ class EmployeeVariation(models.Model):
                 rec.old_date_from = date_from
                 rec.old_date_to = date_to
                 rec.name = str(f"Variation des effectifs de "
-                               f"{tools.ustr(babel.dates.format_date(date=rec.old_date_from, format='MMMM-y', locale=locale))} à "
-                               f"{tools.ustr(babel.dates.format_date(date=rec.date_from, format='MMMM-y', locale=locale))}")
+                               f"{str(babel.dates.format_date(date=rec.old_date_from, format='MMMM-y', locale=locale))} à "
+                               f"{str(babel.dates.format_date(date=rec.date_from, format='MMMM-y', locale=locale))}")
 
     name = fields.Char("Libellé", default="Variation des effectifs")
     date_from = fields.Date(string='Début (en cours)', help="Date de Début du mois en cours")
@@ -36,7 +36,7 @@ class EmployeeVariation(models.Model):
                                 help="Date de Début du mois antérieur")
     old_date_to = fields.Date(string='Fin (antérieur)', compute="get_employee_variation_name", store=True,
                               help="Date de fin du mois antérieur")
-    company_id = fields.Many2one("res.company", "Société", default=lambda self: self.env.user.company_id.id)
+    company_id = fields.Many2one("res.company", "Société", default=lambda self: self.env.company.id)
     total_previous_employees = fields.Integer("Total effectif payé mois précedent")
     employees_out = fields.Integer("Employés sortis")
     employees_in = fields.Integer("Employés entrés")
@@ -135,7 +135,7 @@ class ReportEmployeeAbsentPreviousPay(models.AbstractModel):
         docs = self.env['hr_payroll_custom.employee_variation'].browse(docids)
         if docs:
             locale = self.env.context.get('lang') or 'en_US'
-            date_from = tools.ustr(
+            date_from = str(
                 babel.dates.format_date(date=docs.date_from, format='MMMM y', locale=locale))
             return {
                 'doc_ids': docs.ids,
@@ -156,7 +156,7 @@ class ChangeInPaidStaff(models.AbstractModel):
         docs = self.env['hr_payroll_custom.employee_variation'].browse(docids)
         if docs:
             locale = self.env.context.get('lang') or 'en_US'
-            date_from = tools.ustr(
+            date_from = str(
                 babel.dates.format_date(date=docs.date_from, format='MMMM y', locale=locale))
             return {
                 'doc_ids': docs.ids,

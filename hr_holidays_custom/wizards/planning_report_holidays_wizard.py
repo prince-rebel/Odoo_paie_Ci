@@ -19,8 +19,8 @@ class HrPlanningYearlyHoliday(models.TransientModel):
                                      'planning_report_holidays_id', string='Direction(s)',
                                      domain=[('type', '=', 'direction')])
     gender = fields.Selection([('male', 'M'), ('female', 'F')], string='Genre')
-    holiday_type_id = fields.Many2one('hr.leave.type', string="Type de congés",
-                                      default=lambda self: self.env['hr.leave.type'].search([('code', '=', 'CONG')]))
+    holiday_type_id = fields.Many2one('hr.work.entry.type', string="Type de congés",
+                                      default=lambda self: self.env['hr.work.entry.type'].search([('code', '=', 'CONG')]))
     department_ids = fields.Many2many('hr.department', 'department_planning_report_holidays', 'department_id',
                                       'planning_report_holidays_id', string='Département(s)',
                                       domain=[('type', '=', 'department')])
@@ -130,6 +130,6 @@ class HrPlanningYearlyHoliday(models.TransientModel):
         data = {'model': self._name, 'form': self.read(), 'new_employee': self.generate_data(),
                 'res': self.generate_data(), 'manager': self.add_hr_manager_signature(),
                 'conges': self.get_data_from_leave(),
-                'last_date': self.get_last_year(), 'date': tools.ustr(
+                'last_date': self.get_last_year(), 'date': str(
                 babel.dates.format_date(date=date.today(), format='dd MMMM y', locale=locale))}
         return self.env.ref('hr_holidays_custom.action_planning_report_holidays_pdf').report_action(self, data=data)

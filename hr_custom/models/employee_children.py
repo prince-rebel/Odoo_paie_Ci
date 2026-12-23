@@ -17,17 +17,10 @@ class EmployeeChildren(models.Model):
             delta = relativedelta(this_date, date_of_birth)
             child.age = delta.years
 
-
-
-    def name_get(self):
-        result = []
-        for enf in self:
-            if enf.first_name:
-                name = enf.name + ' ' + enf.first_name
-            else:
-                name = enf.name
-            result.append((enf.id, name))
-        return result
+    @api.depends('name', 'first_name')
+    def _compute_display_name(self):
+        for child in self:
+            child.display_name = ' '.join(filter(None, [child.name, child.first_name]))
 
     name = fields.Char('Nom', size=128, )
     first_name = fields.Char("Prénoms", size=225)

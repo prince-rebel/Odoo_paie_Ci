@@ -16,7 +16,7 @@
 
                         </group>
                         <group>
-                            <field name="contract_type_ids" widget="many2many_tags" style="width:85%"
+                            <field name="employee_type_ids" widget="many2many_tags" style="width:85%"
                                    options="{'no_create':True}"/>
                         </group>
                     </group>

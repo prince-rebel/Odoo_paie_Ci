@@ -4,12 +4,6 @@
          noupdate : les ajustements faits chez le client ne sont pas écrasés à la mise à jour. -->
     <data noupdate="1">
 
-        <record id="contribution_summary_company_rule" model="ir.rule">
-            <field name="name">État résumé des cotisations : multi-société</field>
-            <field name="model_id" ref="model_hr_payroll_custom_contribution_summary"/>
-            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
-        </record>
-
         <!-- Groupes -->
         <record id="contribution_summary_group_impot" model="hr_payroll_custom.contribution_summary_group">
             <field name="name">IMPOT</field>

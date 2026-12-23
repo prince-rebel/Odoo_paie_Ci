@@ -2,11 +2,19 @@
 <odoo>
     <data>
         <menuitem
-                id="res_bank_menu"
-                name="Banque"
+                id="salary_category_menu"
+                name="Catégories salariales"
                 parent="hr.menu_human_resources_configuration"
                 sequence="1"
-                action="base.action_res_bank_form"
+                action="hr_custom.hr_salary_category_act_window"
+                groups="hr.group_hr_user"/>
+
+        <menuitem
+                id="employee_children_menu"
+                name="Enfants"
+                parent="hr.menu_hr_employee_payroll"
+                sequence="6"
+                action="hr_custom.hr_family_child_all_act_window"
                 groups="hr.group_hr_user"/>
 
         <menuitem

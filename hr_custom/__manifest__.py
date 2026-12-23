@@ -1,18 +1,19 @@
 {
     'name': 'Personnalisation des modules Employé et Contrat',
-    'version': '19.0.1.0.1',
+    'version': '20.0.1.0.0',
     'summary': "Ce module permet de personnaliser le module employé natif Odoo afin de l'adapter aux réalités Ivoiriennes",
     'description': 'Description',
     'category': 'Human Resources/Employees',
     'author': 'Djakaridja Traore',
     'website': 'https://www.neuronestech.com/',
     'license': 'LGPL-3',
-    'depends': ['mail', 'hr', 'hr_payroll', 'documents', 'report_xlsx'],
+    'depends': ['mail', 'hr', 'report_xlsx'],
     'data': [
         'data/res_country_data.xml',
         'data/mail_template_data.xml',
         'data/cron_data.xml',
 
+        'views/hr_category_salary_view.xml',
         'views/hr_family_child_view.xml',
         'views/hr_family_mergency_view.xml',
         'views/professional_mission_view.xml',
@@ -45,7 +46,7 @@
         'reports/report_employee_list.xml',
         'reports/report_view.xml',
 
-        'security/ir.model.access.csv',
+        'security/ir.access.csv',
 
     ],
     'installable': True,

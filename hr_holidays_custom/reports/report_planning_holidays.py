@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, date
 class EmployeeXlsx(models.AbstractModel):
     _name = 'report.hr_holidays_custom.report_planning_holidays_xls'
     _inherit = 'report.report_xlsx.abstract'
+    _description = 'Planning des congés (xlsx)'
 
     now = datetime.now()
 

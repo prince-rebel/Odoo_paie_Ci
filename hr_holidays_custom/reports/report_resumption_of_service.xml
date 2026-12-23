@@ -67,14 +67,14 @@
                                 <br/>
                                 <br/>
                                 Bénéficiaire d'un
-                                <t t-if="'Congé' in o.holidays_id.holiday_status_id.name"/>
+                                <t t-if="'Congé' in o.holidays_id.work_entry_type_id.name"/>
                                 <t t-else="">congé</t>
                                 <strong>
-                                    <span t-field="o.holidays_id.holiday_status_id" style="font-family:DejaVu Serif;"/>,
+                                    <span t-field="o.holidays_id.work_entry_type_id" style="font-family:DejaVu Serif;"/>,
                                 </strong>
                                 de
                                 <strong>
-                                    <span t-field="o.holidays_id.number_of_days_display"
+                                    <span t-field="o.holidays_id.number_of_days"
                                           style="font-family:DejaVu Serif;"/>
                                 </strong>
                                 jour(s)

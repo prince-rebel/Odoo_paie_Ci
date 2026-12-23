@@ -17,7 +17,7 @@ class SalaryVariation(models.TransientModel):
     old_date_from = fields.Date(string='Début (passé)', compute='getOldPeriodes', store=True)
     old_date_to = fields.Date(string='Fin (passé)', compute='getOldPeriodes', store=True)
     rule_ids = fields.Many2many('hr.salary.rule', string="Règle salariale", domain="[('appears_on_payroll','=',True)]")
-    company_id = fields.Many2one("res.company", "Société", default=lambda self: self.env.user.company_id.id)
+    company_id = fields.Many2one("res.company", "Société", default=lambda self: self.env.company.id)
 
     @api.depends('date_from')
     def getOldPeriodes(self):
@@ -46,7 +46,7 @@ class SalaryVariation(models.TransientModel):
         select_query = """
             SELECT code, sum(total) as amount FROM hr_payslip_line pl
             INNER JOIN hr_payslip p ON p.id = pl.slip_id
-            WHERE pl.date_from >= %(date_from)s AND pl.date_to <= %(date_to)s
+            WHERE p.date_from >= %(date_from)s AND p.date_to <= %(date_to)s
             AND pl.code = %(code)s AND pl.employee_id = %(id_employee)s
             AND p.company_id = %(company_id)s
             GROUP BY code
@@ -70,7 +70,7 @@ class SalaryVariation(models.TransientModel):
                 SELECT  SUM(line.total)
                 FROM hr_payslip_line AS line
                 INNER JOIN hr_payslip p ON p.id = line.slip_id
-                WHERE line.date_from >= %(date_from)s AND line.date_to <= %(date_to)s AND p.company_id = %(company_id)s
+                WHERE p.date_from >= %(date_from)s AND p.date_to <= %(date_to)s AND p.company_id = %(company_id)s
                  AND line.code = %(code)s                
                 """
 
@@ -202,7 +202,7 @@ class SalaryVariation(models.TransientModel):
             for line in last_slip.input_line_ids:
                 vals = {
                     'code': line.code,
-                    'label': line.input_type_id.name,
+                    'label': line.name,
                     'amount': line.amount
                 }
                 last_inputs.append(vals)
@@ -212,7 +212,7 @@ class SalaryVariation(models.TransientModel):
             for line in current_slip.input_line_ids:
                 vals = {
                     'code': line.code,
-                    'label': line.input_type_id.name,
+                    'label': line.name,
                     'amount': line.amount
                 }
                 current_inputs.append(vals)

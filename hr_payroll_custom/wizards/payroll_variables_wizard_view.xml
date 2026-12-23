@@ -23,10 +23,13 @@
         </record>
 
         <record id="payroll_variables_act_window" model="ir.actions.act_window">
-            <field name="name">Import les variables des salaires</field>
+            <field name="name">Importer les variables des salaires</field>
             <field name="res_model">hr_payroll_custom.payroll_variables</field>
             <field name="view_mode">form</field>
             <field name="target">new</field>
+            <field name="binding_model_id" ref="hr_payroll.model_hr_payslip_run"/>
+            <field name="binding_view_types">form</field>
+            <field name="group_ids" eval="[(4, ref('hr_payroll.group_hr_payroll_user'))]"/>
         </record>
 
     </data>

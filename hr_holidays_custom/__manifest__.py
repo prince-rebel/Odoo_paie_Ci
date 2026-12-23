@@ -1,6 +1,6 @@
 {
     'name': 'Personnalisation du module Congé',
-    'version': '19.0.1.0.0',
+    'version': '20.0.1.0.0',
     'summary': "Ce module permet de personnaliser le module congé natif afin de l'adapter aux réalités Ivoiriennes",
     'description': """
     - Prise en compte des prévision congés
@@ -12,13 +12,14 @@
     'license': 'LGPL-3',
     'depends': ['hr_holidays','hr_custom'],
     'data': [
-        'security/ir.model.access.csv',
+        'security/ir.access.csv',
+        'data/hr_work_entry_type_data.xml',
         'data/mail_template_data.xml',
         'data/cron_data.xml',
         'views/resumption_of_service_view.xml',
         'views/hr_employee_view_inherit.xml',
         'views/holiday_forecast.xml',
-        'views/hr_leave_type_inherit.xml',
+        'views/hr_work_entry_type_view_inherit.xml',
         'views/legal_holidays_view.xml',
         'views/planning_holidays_view.xml',
         # 'views/res_config_setting_view_inherit.xml',

@@ -34,8 +34,7 @@ class HrEmployee(models.Model):
             'type': 'ir.actions.act_window',
             'context': {"default_employee_id": active_id},
             'domain':[('employee_id','=',active_id)],
-            'view_mode': 'tree,form',
-            'view_type': 'tree,form',
+            'view_mode': 'list,form',
         }
 
     def button_work_accident(self):
@@ -47,8 +46,7 @@ class HrEmployee(models.Model):
             'type': 'ir.actions.act_window',
             'context': {"default_employee_id": active_id},
             'domain':[('employee_id','=',active_id)],
-            'view_mode': 'tree,form',
-            'view_type': 'tree,form',
+            'view_mode': 'list,form',
         }
     @api.depends('marital', 'children')
     def _get_part_igr(self):
@@ -163,7 +161,6 @@ class HrEmployee(models.Model):
     emergency_contacts_ids = fields.One2many('hr_custom.emergency_contacts', 'employee_id', 'Personnes à contacter')
     level_of_study_id = fields.Many2one('hr_custom.employee_degree', "Niveau d'étude")
     direction_id = fields.Many2one('hr.department', 'Direction', domain="[('type', '=', 'direction')]")
-    department_id = fields.Many2one('hr.department', domain="[('type', '=', 'department')]")
     service_id = fields.Many2one('hr.department', 'Service', domain="[('type', '=', 'service')]")
 
     nature_employe = fields.Selection([('local', 'Local'), ('expat', 'Expatrié')], "Nature de l'employé",
@@ -185,7 +182,7 @@ class HrEmployee(models.Model):
     # SPOUSE'S INFORMATIONS
     conjoint_name = fields.Char(string="Nom conjoint(e)", groups="hr.group_hr_user", tracking=True)
     conjoint_first_name = fields.Char(string="Prénoms conjoint(e)", groups="hr.group_hr_user", tracking=True)
-    gender_conjoint = fields.Selection(emergency_contacts.Type_gender, "Sexe", groups="hr.group_hr_user", tracking=True)
+    gender_conjoint = fields.Selection(emergency_contacts.Type_gender, "Sexe conjoint(e)", groups="hr.group_hr_user", tracking=True)
     birthplace = fields.Char("Lieu de naissance", groups="hr.group_hr_user", tracking=True)
     num_cmu_conjoint = fields.Char('N° CMU conjoint', tracking=True)
 
@@ -211,15 +208,18 @@ class HrEmployee(models.Model):
                         children_in_charge += 1
             emp.children = children_in_charge
 
-    @api.constrains('identification_id')
+    @api.constrains('identification_id', 'company_id')
     def _check_unique_name(self):
         """
-        This function checks the uniqueness of the employee identification number
+        This function checks the uniqueness of the employee identification number within the company
         :return:
         """
-        for rec in self:
-            count_identification_id = self.search_count(
-                [('identification_id', '=', rec.identification_id), ('id', '!=', rec.id)])
+        for rec in self.filtered('identification_id'):
+            count_identification_id = self.search_count([
+                ('identification_id', '=', rec.identification_id),
+                ('company_id', '=', rec.company_id.id),
+                ('id', '!=', rec.id),
+            ])
             if count_identification_id > 0:
                 raise ValidationError(
                     _("Ce matricule est déjà utilisé par un autre employé. S'il s'agit du même employé, veuillez le "

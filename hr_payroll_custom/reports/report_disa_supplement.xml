@@ -38,17 +38,17 @@
                                         <tr>
                                             <td style="font-size:12px;border:1px solid black;height:30px;text-align:center">
                                                 <b>
-                                                    <span t-esc="o.company_id.establishment_code"/>
+                                                    <span t-out="o.company_id.establishment_code"/>
                                                 </b>
                                             </td>
                                             <td style="font-size:12px;border:1px solid black;text-align:center">
                                                 <b>
-                                                    <span t-esc="o.company_id.activity_code"/>
+                                                    <span t-out="o.company_id.activity_code"/>
                                                 </b>
                                             </td>
                                             <td style="font-size:12px;border:1px solid black;text-align:center">
                                                 <b>
-                                                    <span t-esc="o.company_id.employer_identification_cnps"/>
+                                                    <span t-out="o.company_id.employer_identification_cnps"/>
                                                 </b>
                                             </td>
                                         </tr>
@@ -58,11 +58,11 @@
                                     <p style="margin-left:20px;text-align:justify">
                                         <b style="font-size:13px;">
                                             EMPLOYEUR, Raison sociale:
-                                            <span t-esc="o.company_id.name"/>
+                                            <span t-out="o.company_id.name"/>
                                             <br/>
                                         </b>
                                         <b>ADRESSE:
-                                            <span t-esc="o.company_id.address" style="margin-left:20px"/>
+                                            <span t-out="o.company_id.address" style="margin-left:20px"/>
                                         </b>
                                     </p>
                                 </span>
@@ -70,7 +70,7 @@
                             <div style="display:block;padding-top:80px">
                                 <span style="float:left">
                                     <b style="font-size:13px;margin-left:10px">EXERCICE:
-                                        <span t-esc="o.date_to.strftime('%Y')"/>
+                                        <span t-out="o.date_to.strftime('%Y')"/>
                                     </b>
                                     <table style="border:1px solid black;border-collapse:collapse;margin-left:10px;width:250px">
                                         <tr>
@@ -90,10 +90,10 @@
                                         <t t-foreach="o.cnps_monthly_ids" t-as="cnps_line">
                                             <tr>
                                                 <td style="border:1px solid black;font-size:11px;text-transform : uppercase;">
-                                                    <span t-esc="cnps_line.date_from.strftime('%B')"/>
+                                                    <span t-out="cnps_line.date_from.strftime('%B')"/>
                                                 </td>
                                                 <td style="border:1px solid black;font-size:11px;text-align:center">
-                                                    <span t-esc="'{0:,.0f}'.format(cnps_line.total_amount_of_contributions).replace(',', ' ')"/>
+                                                    <span t-out="'{0:,.0f}'.format(cnps_line.total_amount_of_contributions).replace(',', ' ')"/>
                                                 </td>
                                             </tr>
                                         </t>
@@ -103,7 +103,7 @@
                                             </td>
                                             <td style="border:2px solid black;font-size:11px;text-align:center">
                                                 <b>
-                                                    <span t-esc="'{0:,.0f}'.format(o.total_cnps_monthly).replace(',', ' ')"/>
+                                                    <span t-out="'{0:,.0f}'.format(o.total_cnps_monthly).replace(',', ' ')"/>
                                                 </b>
                                             </td>
                                         </tr>
@@ -141,16 +141,16 @@
                                         <t t-foreach="o.cumul_contribution_line_ids" t-as="line">
                                             <tr>
                                                 <td style="border:1px solid black;font-size:13px;text-align:center">
-                                                    <span t-esc="line.name"/>
+                                                    <span t-out="line.name"/>
                                                 </td>
                                                 <td style="border:1px solid black;font-size:13px;text-align:center">
-                                                    <span t-esc="line.rate"/>%
+                                                    <span t-out="line.rate"/>%
                                                 </td>
                                                 <td style="border:1px solid black;font-size:13px;text-align:right">
-                                                    <span t-esc="'{0:,.0f}'.format(round(line.amount_submitted)).replace(',', ' ')"/>
+                                                    <span t-out="'{0:,.0f}'.format(round(line.amount_submitted)).replace(',', ' ')"/>
                                                 </td>
                                                 <td style="border:1px solid black;font-size:13px;text-align:right">
-                                                    <span t-esc="'{0:,.0f}'.format(round(line.amount)).replace(',', ' ')"/>
+                                                    <span t-out="'{0:,.0f}'.format(round(line.amount)).replace(',', ' ')"/>
                                                 </td>
                                                 <td style="border:none;font-size:13px;text-align:center;width:60px">
                                                     +
@@ -167,7 +167,7 @@
                                             </td>
                                             <td style="border:1px solid black;font-size:14px;text-align:right">
                                                 <b>
-                                                    <span t-esc="'{0:,.0f}'.format(round(o.contribution_scheme)).replace(',', ' ')"/>
+                                                    <span t-out="'{0:,.0f}'.format(round(o.contribution_scheme)).replace(',', ' ')"/>
                                                 </b>
                                             </td>
                                             <td style="border:none;text-align:center;width:60px">
@@ -192,14 +192,14 @@
                                             </td>
                                             <td style="border:1px solid black;font-size:14px;text-align:right">
                                                 <b>
-                                                    <span t-esc="'{0:,.0f}'.format(o.total_cnps_monthly).replace(',', ' ')"/>
+                                                    <span t-out="'{0:,.0f}'.format(o.total_cnps_monthly).replace(',', ' ')"/>
                                                 </b>
                                             </td>
                                         </tr>
                                         <tr>
                                             <td style="border:none;width:150px">
-                                                <b style="font-size:12px;">A<span t-esc="o.company_id.city"/>, le
-                                                    <span t-esc="datetime.datetime.now().strftime('%d/%m/%Y')"/>
+                                                <b style="font-size:12px;">A<span t-out="o.company_id.city"/>, le
+                                                    <span t-out="datetime.datetime.now().strftime('%d/%m/%Y')"/>
                                                 </b>
                                                 <br/>
                                                 <b style="font-size:11px">SIGNATURE ET CACHET</b>
@@ -216,7 +216,7 @@
                                             </td>
                                             <td style="border:2px solid black;font-size:14px;text-align:right;height:15px">
                                                 <b>
-                                                    <span t-esc="'{0:,.0f}'.format(o.contribution_scheme - o.total_cnps_monthly).replace(',', ' ')"/>
+                                                    <span t-out="'{0:,.0f}'.format(o.contribution_scheme - o.total_cnps_monthly).replace(',', ' ')"/>
                                                 </b>
                                             </td>
                                         </tr>

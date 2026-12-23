@@ -72,6 +72,6 @@ class WorkAccidentWizard(models.Model):
         locale = self.env.context.get('lang') or 'en_US'
         data = {'model': self._name, 'form': self.read(), 'work_accident': self.generate_data(),
                 'manager': self.add_hr_manager_signature(),
-                'date': tools.ustr(
+                'date': str(
                     babel.dates.format_date(date=datetime.datetime.now(), format='dd MMMM y', locale=locale))}
         return self.env.ref('hr_custom.action_work_accident_wizard_pdf').report_action(self, data=data)

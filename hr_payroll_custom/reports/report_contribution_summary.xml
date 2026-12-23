@@ -26,27 +26,27 @@
                         <table style="width:100%;border:1px solid #000;border-collapse:collapse;">
                             <tr>
                                 <td style="width:22%;padding:4px 6px;vertical-align:top;">
-                                    <div>Date du jour : <span t-esc="now.strftime('%d/%m/%y')"/></div>
-                                    <div>Heure : <span t-esc="now.strftime('%H:%M')"/></div>
-                                    <div style="margin-top:8px;">Édition en : <span t-esc="o.currency_id.name"/></div>
+                                    <div>Date du jour : <span t-out="now.strftime('%d/%m/%y')"/></div>
+                                    <div>Heure : <span t-out="now.strftime('%H:%M')"/></div>
+                                    <div style="margin-top:8px;">Édition en : <span t-out="o.currency_id.name"/></div>
                                 </td>
                                 <td style="width:56%;text-align:center;vertical-align:top;padding:4px;">
                                     <div style="font-size:20px;font-weight:bold;">
                                         État résumé des cotisations <span style="letter-spacing:4px;">MENSUEL</span>
                                     </div>
-                                    <div>Période du <span t-esc="o.date_from.strftime('%d/%m/%y')"/>
-                                        au <span t-esc="o.date_to.strftime('%d/%m/%y')"/></div>
+                                    <div>Période du <span t-out="o.date_from.strftime('%d/%m/%y')"/>
+                                        au <span t-out="o.date_to.strftime('%d/%m/%y')"/></div>
                                 </td>
                                 <td style="width:22%;text-align:right;vertical-align:top;padding:4px 6px;">
                                     <div>Page : <span class="page"/> / <span class="topage"/></div>
                                     <div style="margin-top:22px;">
-                                        (<t t-esc="dict(o._fields['closure_mode'].selection).get(o.closure_mode)"/>)
+                                        (<t t-out="dict(o._fields['closure_mode'].selection).get(o.closure_mode)"/>)
                                     </div>
                                 </td>
                             </tr>
                             <tr style="border-top:1px solid #000;">
                                 <td colspan="3" style="padding:3px 6px;">
-                                    Société : <span t-esc="o.company_id.name"/>
+                                    Société : <span t-out="o.company_id.name"/>
                                 </td>
                             </tr>
                         </table>
@@ -70,10 +70,10 @@
                             <div style="border:1px solid #000;border-bottom:none;padding:4px 6px;">
                                 <div>Salariés :
                                     <t t-if="o.employee_ids">
-                                        <t t-esc="', '.join(o.employee_ids.mapped('name'))"/>
+                                        <t t-out="', '.join(o.employee_ids.mapped('name'))"/>
                                     </t>
                                     <t t-else="">Tous</t>
-                                    <span style="margin-left:30px;">Bulletins : <t t-esc="o.payslip_count"/></span>
+                                    <span style="margin-left:30px;">Bulletins : <t t-out="o.payslip_count"/></span>
                                 </div>
                                 <div style="margin-top:10px;">Total</div>
                             </div>
@@ -100,26 +100,26 @@
                                 <tbody>
                                     <t t-foreach="groups" t-as="g">
                                         <tr t-foreach="g['lines']" t-as="l">
-                                            <td class="rc-num" style="width:5%;border-right:none;" t-esc="l.code"/>
-                                            <td style="border-left:none;" t-esc="l.name"/>
-                                            <td class="rc-num"><t t-if="l.rate_total" t-esc="o._fmt_rate(l.rate_employee)"/></td>
-                                            <td class="rc-num"><t t-if="l.rate_total" t-esc="o._fmt_rate(l.rate_employer)"/></td>
-                                            <td class="rc-num"><t t-if="l.rate_total" t-esc="o._fmt_rate(l.rate_total)"/></td>
-                                            <td class="rc-num" t-esc="o._fmt_amount(l.assiette)"/>
-                                            <td class="rc-num" t-esc="o._fmt_amount(l.base)"/>
-                                            <td class="rc-num" t-esc="o._fmt_amount(l.amount_employee)"/>
-                                            <td class="rc-num" t-esc="o._fmt_amount(l.amount_employer)"/>
-                                            <td class="rc-num" t-esc="o._fmt_amount(l.amount_total)"/>
-                                            <td class="rc-num" t-esc="l.headcount_male or ''"/>
-                                            <td class="rc-num" t-esc="l.headcount_female or ''"/>
+                                            <td class="rc-num" style="width:5%;border-right:none;" t-out="l.code"/>
+                                            <td style="border-left:none;" t-out="l.name"/>
+                                            <td class="rc-num"><t t-if="l.rate_total" t-out="o._fmt_rate(l.rate_employee)"/></td>
+                                            <td class="rc-num"><t t-if="l.rate_total" t-out="o._fmt_rate(l.rate_employer)"/></td>
+                                            <td class="rc-num"><t t-if="l.rate_total" t-out="o._fmt_rate(l.rate_total)"/></td>
+                                            <td class="rc-num" t-out="o._fmt_amount(l.assiette)"/>
+                                            <td class="rc-num" t-out="o._fmt_amount(l.base)"/>
+                                            <td class="rc-num" t-out="o._fmt_amount(l.amount_employee)"/>
+                                            <td class="rc-num" t-out="o._fmt_amount(l.amount_employer)"/>
+                                            <td class="rc-num" t-out="o._fmt_amount(l.amount_total)"/>
+                                            <td class="rc-num" t-out="l.headcount_male or ''"/>
+                                            <td class="rc-num" t-out="l.headcount_female or ''"/>
                                         </tr>
                                         <tr class="rc-total">
                                             <td class="rc-blank"/>
-                                            <td>Total <t t-esc="g['name']"/></td>
+                                            <td>Total <t t-out="g['name']"/></td>
                                             <td colspan="5" class="rc-blank"/>
-                                            <td class="rc-num" t-esc="o._fmt_amount(g['total_employee'], blank_zero=False)"/>
-                                            <td class="rc-num" t-esc="o._fmt_amount(g['total_employer'], blank_zero=False)"/>
-                                            <td class="rc-num" t-esc="o._fmt_amount(g['total_global'], blank_zero=False)"/>
+                                            <td class="rc-num" t-out="o._fmt_amount(g['total_employee'], blank_zero=False)"/>
+                                            <td class="rc-num" t-out="o._fmt_amount(g['total_employer'], blank_zero=False)"/>
+                                            <td class="rc-num" t-out="o._fmt_amount(g['total_global'], blank_zero=False)"/>
                                             <td class="rc-blank"/>
                                             <td class="rc-blank"/>
                                         </tr>
@@ -128,9 +128,9 @@
                                         <td class="rc-blank"/>
                                         <td>Total</td>
                                         <td colspan="5" class="rc-blank"/>
-                                        <td class="rc-num" t-esc="o._fmt_amount(o.total_employee, blank_zero=False)"/>
-                                        <td class="rc-num" t-esc="o._fmt_amount(o.total_employer, blank_zero=False)"/>
-                                        <td class="rc-num" t-esc="o._fmt_amount(o.total_global, blank_zero=False)"/>
+                                        <td class="rc-num" t-out="o._fmt_amount(o.total_employee, blank_zero=False)"/>
+                                        <td class="rc-num" t-out="o._fmt_amount(o.total_employer, blank_zero=False)"/>
+                                        <td class="rc-num" t-out="o._fmt_amount(o.total_global, blank_zero=False)"/>
                                         <td class="rc-blank"/>
                                         <td class="rc-blank"/>
                                     </tr>
@@ -147,7 +147,6 @@
             <field name="model">hr_payroll_custom.contribution_summary</field>
             <field name="report_type">qweb-pdf</field>
             <field name="report_name">hr_payroll_custom.report_contribution_summary</field>
-            <field name="report_file">hr_payroll_custom.report_contribution_summary</field>
             <field name="print_report_name">'Etat resume des cotisations - %s' % (object.name)</field>
             <field name="binding_model_id" ref="model_hr_payroll_custom_contribution_summary"/>
             <field name="binding_type">report</field>
@@ -159,7 +158,6 @@
             <field name="model">hr_payroll_custom.contribution_summary</field>
             <field name="report_type">xlsx</field>
             <field name="report_name">hr_payroll_custom.report_contribution_summary_xls</field>
-            <field name="report_file">hr_payroll_custom.report_contribution_summary_xls</field>
             <field name="print_report_name">'Etat resume des cotisations - %s' % (object.name)</field>
             <field name="binding_model_id" ref="model_hr_payroll_custom_contribution_summary"/>
             <field name="binding_type">report</field>

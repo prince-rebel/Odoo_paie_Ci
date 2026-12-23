@@ -23,7 +23,8 @@ class HolidaysSummaryEmployeeDepartment(models.TransientModel):
                                    domain=[('type', '=', 'service')])
     holiday_status = fields.Selection([('Approved', 'Approuvé')], string='Statut', required=False, default='Approved')
     gender = fields.Selection([('male', 'M'), ('female', 'F')], string='Genre')
-    holiday_type_ids = fields.Many2many('hr.leave.type', string="Type de congés")
+    holiday_type_ids = fields.Many2many('hr.work.entry.type', 'detailed_report_holiday_type_rel', string="Type de congés",
+                                        domain=[('time_off_selectable', '=', True)])
 
     def generate_data(self):
         holiday_list = []
@@ -50,7 +51,7 @@ class HolidaysSummaryEmployeeDepartment(models.TransientModel):
             if self.holiday_type_ids:
                 for type in self.holiday_type_ids:
                     holiday_list.append(type.id)
-                type = ('holiday_status_id.id', 'in', holiday_list)
+                type = ('work_entry_type_id', 'in', holiday_list)
         holidays = self.env['hr.leave'].search([dep, gend, type, dir,
                                                 ('request_date_from', '>=', self.date_from),
                                                 ('request_date_from', '<=', self.date_to),
@@ -72,11 +73,11 @@ class HolidaysSummaryEmployeeDepartment(models.TransientModel):
                     'service_id': emp.employee_id.service_id.description or '',
                     'department_id': emp.employee_id.department_id.description or '',
                     'direction_id': emp.employee_id.direction_id.description or '',
-                    'duree': emp.number_of_days_display or '',
+                    'duree': emp.number_of_days or '',
                     'date_start': emp.request_date_from.strftime('%d/%m/%Y') if emp.request_date_from else '',
                     'date_return': emp.request_date_to.strftime('%d/%m/%Y') if emp.request_date_to else '',
                     'gender': gender or '',
-                    'holiday_status_id': emp.holiday_status_id.name or '',
+                    'holiday_status_id': emp.work_entry_type_id.name or '',
                 }
                 res.append(val)
         return res
@@ -112,7 +113,7 @@ class HolidaysSummaryEmployeeDepartment(models.TransientModel):
         data = {'model': self._name, 'form': self.read(), 'holidays': self.generate_data(),
                 'res': self.add_interval_date(),
                 'manager': self.add_hr_manager_signature(),
-                'date': tools.ustr(
+                'date': str(
                     babel.dates.format_date(date=datetime.datetime.now(), format='dd MMMM y', locale=locale))
                 }
         return self.env.ref('hr_holidays_custom.action_detailed_report_holiday_pdf').report_action(self, data=data)

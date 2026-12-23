@@ -10,10 +10,10 @@
                                 <p>
                                     <span style="font-family:DejaVu Serif;font-size:14px;text-align:left;">
                                         RAISON SOCIALE:
-                                        <span t-esc="o.company_id.name"/>
+                                        <span t-out="o.company_id.name"/>
                                     </span>
                                     <span style="font-family:DejaVu Serif;font-size:14px;margin-left:450px;">
-                                        <span t-esc="o.name"/>
+                                        <span t-out="o.name"/>
                                     </span>
                                 </p>
                             </div>
@@ -80,48 +80,48 @@
                                     <t t-foreach="o.disa_line_ids" t-as="line">
                                         <tr>
                                             <td style="border:1px solid black;text-align:center">
-                                                <span t-esc="line.identification_id"/>
+                                                <span t-out="line.identification_id"/>
                                             </td>
                                             <td style="border:1px solid black;text-align:left;">
-                                                <span t-esc="line.employee_id.name "/>
+                                                <span t-out="line.employee_id.name "/>
                                             </td>
                                             <td style="border:1px solid black;text-align:left;white-space: nowrap; text-overflow:ellipsis; overflow: hidden; max-width:1px;">
-                                                <span t-esc="line.employee_id.first_name"/>
+                                                <span t-out="line.employee_id.first_name"/>
                                             </td>
                                             <td style="border:1px solid black;text-align:center">
-                                                <span t-esc="line.employee_id.identification_cnps"/>
+                                                <span t-out="line.employee_id.identification_cnps"/>
                                             </td>
                                             <td style="border:1px solid black;text-align:center">
                                                 <t t-if="line.employee_id.birthday">
-                                                    <span t-esc="line.employee_id.birthday.strftime('%Y')"/>
+                                                    <span t-out="line.employee_id.birthday.strftime('%Y')"/>
                                                 </t>
                                             </td>
                                             <td style="border:1px solid black;text-align:center">
-                                                <span t-esc="line.hiring_date"/>
+                                                <span t-out="line.hiring_date"/>
                                             </td>
                                             <td style="border:1px solid black;text-align:center">
-                                                <span t-esc="line.date_of_departure"/>
+                                                <span t-out="line.date_of_departure"/>
                                             </td>
                                             <td style="border:1px solid black;text-align:center">
-                                                <span t-esc="line.employee_type"/>
+                                                <span t-out="line.employee_type"/>
                                             </td>
                                             <td style="border:1px solid black;text-align:right">
-                                                <span t-esc="'{0:,.0f}'.format(line.total_gross + line.natural_advantage).replace(',', ' ')"/>
+                                                <span t-out="'{0:,.0f}'.format(line.total_gross + line.natural_advantage).replace(',', ' ')"/>
                                             </td>
                                             <td style="border:1px solid black;text-align:center">
-                                                <span t-esc="line.work_time"/>
+                                                <span t-out="line.work_time"/>
                                             </td>
                                             <td style="border:1px solid black;text-align:right">
-                                                <span t-esc="'{0:,.0f}'.format(line.other_gross).replace(',', ' ')"/>
+                                                <span t-out="'{0:,.0f}'.format(line.other_gross).replace(',', ' ')"/>
                                             </td>
                                             <td style="border:1px solid black;text-align:right">
-                                                <span t-esc="'{0:,.0f}'.format(line.cnps_gross).replace(',', ' ')"/>
+                                                <span t-out="'{0:,.0f}'.format(line.cnps_gross).replace(',', ' ')"/>
                                             </td>
                                             <td style="border:1px solid black;text-align:center">
-                                                <span t-esc="line.contribution"/>
+                                                <span t-out="line.contribution"/>
                                             </td>
                                             <td style="border:1px solid black;text-align:center">
-                                                <span t-esc="line.comment"/>
+                                                <span t-out="line.comment"/>
                                             </td>
                                         </tr>
                                     </t>
@@ -130,14 +130,14 @@
                                             TOTAL
                                         </td>
                                         <td style="border:1px solid black;text-align:right">
-                                            <span t-esc="'{0:,.0f}'.format(o.total_general_brut).replace(',', ' ')"/>
+                                            <span t-out="'{0:,.0f}'.format(o.total_general_brut).replace(',', ' ')"/>
                                         </td>
                                         <td style="border:1px solid black;text-align:center"/>
                                         <td style="border:1px solid black;text-align:right">
-                                            <span t-esc="'{0:,.0f}'.format(o.total_cotisation_pf_am).replace(',', ' ')"/>
+                                            <span t-out="'{0:,.0f}'.format(o.total_cotisation_pf_am).replace(',', ' ')"/>
                                         </td>
                                         <td style="border:1px solid black;text-align:right">
-                                            <span t-esc="'{0:,.0f}'.format(o.total_general_retraite).replace(',', ' ')"/>
+                                            <span t-out="'{0:,.0f}'.format(o.total_general_retraite).replace(',', ' ')"/>
                                         </td>
                                         <td style="border:1px solid black;text-align:center"/>
                                         <td style="border:1px solid black;text-align:center"/>

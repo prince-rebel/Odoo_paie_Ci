@@ -29,8 +29,7 @@ class RecruitsPerPeriod(models.TransientModel):
                                                     ('active', 'in', (True, False))])
         if employees:
             for emp in employees:
-                contrat_empl = self.env['hr.version'].search(
-                    [('employee_id', '=', emp.id), ('is_current', '=', True)])
+                contrat_empl = emp.version_id
                 gender = ''
                 if emp.gender == 'male':
                     gender = 'M'
@@ -58,7 +57,7 @@ class RecruitsPerPeriod(models.TransientModel):
                     'age': emp.age,
                     'hiring_date': emp.hiring_date.strftime('%d/%m/%Y') if emp.hiring_date else '',
                     'birthday': emp.birthday.strftime('%d/%m/%Y') if emp.birthday else '',
-                    'type_contrat': contrat_empl.contract_type_id.name or ''
+                    'type_contrat': contrat_empl.employee_type_id.name or ''
                 }
                 res.append(val)
         else:
@@ -87,6 +86,6 @@ class RecruitsPerPeriod(models.TransientModel):
     def print_report_new_employee_pdf(self):
         locale = self.env.context.get('lang') or 'en_US'
         data = {'model': self._name, 'form': self.read(), 'new_employee': self.generate_data(),
-                'res': self.generate_data(), 'manager': self.add_hr_manager_signature(), 'date': tools.ustr(
+                'res': self.generate_data(), 'manager': self.add_hr_manager_signature(), 'date': str(
                 babel.dates.format_date(date=datetime.datetime.now(), format='dd MMMM y', locale=locale))}
         return self.env.ref('hr_custom.action_recruits_per_period_pdf').report_action(self, data=data)

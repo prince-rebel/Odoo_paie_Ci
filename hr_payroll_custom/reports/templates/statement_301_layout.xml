@@ -4,7 +4,7 @@
         <template id="statement_301_layout">
             <t t-if="not p" t-set="p" t-value="doc"/>
             <div class="article">
-                <t t-raw="0"/>
+                <t t-out="0"/>
             </div>
         </template>
     </data>

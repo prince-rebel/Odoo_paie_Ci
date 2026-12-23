@@ -1,6 +1,6 @@
 {
     'name': 'Personnalisation du module Paye',
-    'version': '19.0.1.3.8',
+    'version': '20.0.1.0.0',
     'summary': "Ce module permet de personnaliser le module paye natif afin de l'adapter aux réalités Ivoiriennes",
     'description': """
     - Prise en compte des primes dans le contrat
@@ -10,14 +10,12 @@
     'author': 'Djakaridja Traore',
     'website': 'https://www.neuronestech.com/',
     'license': 'LGPL-3',
-    'depends': ['hr_custom', 'hr_holidays_custom', 'hr_payroll', 'hr_payroll_holidays'],
+    'depends': ['hr_custom', 'hr_holidays_custom', 'hr_payroll'],
     'data': [
-        'security/ir.model.access.csv',
+        'security/ir.access.csv',
         'data/hr_payroll_structure_data.xml',
         'data/hr_salary_rule_category_data.xml',
         'data/hr_salary_rule_data.xml',
-        'data/hr_salary_rule_trsp_fix.xml',
-        'data/hr_payslip_input_type_data.xml',
         'data/prime_type_system_data.xml',
         'data/contribution_summary_data.xml',
 
@@ -28,7 +26,6 @@
         'wizards/benefits_in_kind_disa_view.xml',
         'wizards/inverse_calculation_view.xml',
 
-        'views/hr_payslip_input_type_view.xml',
         'views/hr_employee_view_inherit.xml',
         'views/hr_version_view_inherit.xml',
         'views/hr_payroll_view_inherit.xml',
@@ -77,9 +74,7 @@
         'reports/report_view.xml',
 
     ],
-    'demo': ['Demo'],
     'installable': True,
     'application': True,
     'auto_install': False,
-    'post_init_hook': 'post_init_hook',
 }

@@ -22,8 +22,7 @@ class ItsMonthly(models.Model):
                                          ('state', 'in', ('validated', 'paid'))])
             if all_slips:
                 payslip_lines = self.env['hr.payslip.line'].search([('slip_id','in',all_slips.ids),
-                                                                    ('code', '=', 'ITS'),
-                                                                    ('company_id', '=', rec.company_id.id)])
+                                                                    ('code', '=', 'ITS')])
                 cumul_amount = 0
                 for line in payslip_lines:
                      cumul_amount += line.total
@@ -106,7 +105,7 @@ class ItsMonthly(models.Model):
     name = fields.Char('Nom', required=True, size=155)
     date_from = fields.Date('Debut mois', required=True)
     date_to = fields.Date('Fin mois', required=True)
-    company_id = fields.Many2one('res.company', 'Société', default=lambda self: self.env.user.company_id.id, required=1)
+    company_id = fields.Many2one('res.company', 'Société', default=lambda self: self.env.company.id, required=True)
     total_its_employee = fields.Integer("ITS", help="Impôt sur traitements, salaires, pensions, rentes viagères (IS)",
                                         default=0)
     total_igr_employee = fields.Integer("IGR", help="Impôt Général sur le revenu (IGR)", default=0, )

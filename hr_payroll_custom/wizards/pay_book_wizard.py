@@ -20,12 +20,12 @@ class PayBook(models.TransientModel):
             if rec.date_from and rec.company_id:
                 rec.name = str(
                     f"Livre de paie {rec.company_id.name} de "
-                    f"{tools.ustr(babel.dates.format_date(date=rec.date_from, format='MMMM-y', locale=locale))}").upper()
+                    f"{str(babel.dates.format_date(date=rec.date_from, format='MMMM-y', locale=locale))}").upper()
 
     name = fields.Char('Libellé')
     date_from = fields.Date('Date de début')
     date_to = fields.Date('Date de fin')
-    company_id = fields.Many2one('res.company', 'Compagnie', default=lambda self: self.env.user.company_id.id)
+    company_id = fields.Many2one('res.company', 'Compagnie', default=lambda self: self.env.company.id)
 
     def get_payslip_line_data(self, id_employee, code, date_from, date_to, id_company):
         """
@@ -41,8 +41,8 @@ class PayBook(models.TransientModel):
 
         """
         _req_payslip_line = f" SELECT SUM(total) FROM hr_payslip_line pl INNER JOIN hr_payslip p ON p.id = pl.slip_id " \
-                            f"WHERE pl.employee_id = {id_employee} AND pl.code = '{code}' AND pl.date_from >= " \
-                            f"'{date_from}' AND pl.date_to <= '{date_to}' AND p.company_id = {id_company}"
+                            f"WHERE pl.employee_id = {id_employee} AND pl.code = '{code}' AND p.date_from >= " \
+                            f"'{date_from}' AND p.date_to <= '{date_to}' AND p.company_id = {id_company}"
         self.env.cr.execute(_req_payslip_line)
         payslip_line = self.env.cr.dictfetchall()
         return payslip_line[0]['sum'] if payslip_line[0]['sum'] else 0
@@ -61,7 +61,7 @@ class PayBook(models.TransientModel):
         """
 
         _req_cumul_payslip_line = f" SELECT SUM(total) FROM hr_payslip_line pl INNER JOIN hr_payslip p ON p.id = pl.slip_id" \
-                                  f" WHERE pl.code = '{code}' AND pl.date_from >= '{date_from}' AND pl.date_to <= '{date_to}' " \
+                                  f" WHERE pl.code = '{code}' AND p.date_from >= '{date_from}' AND p.date_to <= '{date_to}' " \
                                   f"AND p.company_id = {id_company}"
         self.env.cr.execute(_req_cumul_payslip_line)
         cumul_payslip_line = self.env.cr.dictfetchall()
@@ -87,10 +87,7 @@ class PayBook(models.TransientModel):
 
             ids_emp = [x['employee_id'] for x in ids_employee]
             # 2- Récupérér toutes les rubriques qui doivent apparaître dans le livre de paie
-            _req_salary_rules = f"SELECT code, name FROM hr_salary_rule WHERE appears_on_payroll IS True " \
-                                f" ORDER BY sequence;"
-            self.env.cr.execute(_req_salary_rules)
-            salary_rules_rec = self.env.cr.dictfetchall()
+            salary_rules_rec = self.env['hr.salary.rule'].search([('appears_on_payroll', '=', True)], order='sequence')
             if not salary_rules_rec:
                 raise ValidationError(_("Aucune donnée à afficher. Il n'y a pas de rubriques à afficher. Allez dans la "
                                         "configuration => Règle salariale et choisir les rubriques qui doivent apparraître "
@@ -98,23 +95,20 @@ class PayBook(models.TransientModel):
             header = ['Matricule', 'NOM ET PRENOMS']
             totals = []
             for sr in salary_rules_rec:
-                header.append(sr['name']['en_US'])
-                totals.append(self.get_cumul_payslip_line_data(sr['code'], date_from, date_to, id_company))
+                header.append(sr.name)
+                totals.append(self.get_cumul_payslip_line_data(sr.code, date_from, date_to, id_company))
 
             # 2- pour chaque employé récupérer les valeurs pour chacunes des rubriques
-            ids_tuple = tuple(ids_emp) if len(ids_emp) > 1 else f"({ids_emp[0]})"
-            _req_employee = f"SELECT id, registration_number, name, first_name FROM hr_employee WHERE id IN {ids_tuple} " \
-                            f"ORDER BY registration_number"
-            self.env.cr.execute(_req_employee)
-            employee_rec = self.env.cr.dictfetchall()
+            employee_rec = self.env['hr.employee'].with_context(active_test=False).search(
+                [('id', 'in', ids_emp)], order='identification_id')
             cpt = 1
             for emp in employee_rec:
                 res_line = []
                 for sr in salary_rules_rec:
-                    res_line.append(self.get_payslip_line_data(emp['id'], sr['code'], date_from, date_to, id_company))
+                    res_line.append(self.get_payslip_line_data(emp.id, sr.code, date_from, date_to, id_company))
                 vals_line = {
-                    'matricule': emp['registration_number'],
-                    'name': (emp['name'] or '') + ' ' + (emp['first_name'] or ''),
+                    'matricule': emp.identification_id,
+                    'name': (emp.name or '') + ' ' + (emp.first_name or ''),
                     'data': res_line
                 }
 

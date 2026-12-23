@@ -9,7 +9,7 @@ class PayrollDisa(models.Model):
     name = fields.Char('Référence', )
     date_from = fields.Date("Date de début", default=time.strftime('%Y-01-01'))
     date_to = fields.Date("Date de fin", default=time.strftime('%Y-12-31'))
-    company_id = fields.Many2one('res.company', 'Société', default=1)
+    company_id = fields.Many2one('res.company', 'Société', default=lambda self: self.env.company.id)
     seq_disa = fields.Char('Sequence')
     total_general_brut = fields.Float('Total brut annuel', compute='_compute', store=True)
     total_general_retraite = fields.Float('Total retraite', compute='_compute', store=True)
@@ -52,13 +52,15 @@ class PayrollDisa(models.Model):
         self.env['hr_payroll_custom.statement_disa_line'].create(res)
 
         cnps_monthly = self.env['hr_payroll_custom.cnps_monthly'].search([('date_from', '>=', self.date_from),
-                                                           ('date_to', '<=', self.date_to)])
+                                                           ('date_to', '<=', self.date_to),
+                                                           ('company_id', '=', self.company_id.id)])
         cnps_monthly_ids = []
         for cnps_month in cnps_monthly:
             cnps_month.disa_id = self.id
             cnps_monthly_ids.append(cnps_month.id)
 
-        contribution_scheme = self.env['hr_payroll_custom.cnps_cotisation_template'].search([], order='sequence')
+        contribution_scheme = self.env['hr_payroll_custom.cnps_cotisation_template'].search(
+            [('company_id', 'in', (False, self.company_id.id))], order='sequence')
 
         if contribution_scheme:
             contribution_scheme_data = []

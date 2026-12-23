@@ -13,7 +13,7 @@ class Statement301(models.Model):
     name = fields.Char("Libellé")
     date_from = fields.Date('Date de début')
     date_to = fields.Date('Date de fin')
-    company_id = fields.Many2one('res.company', 'Compagnie', default=lambda self: self.env.user.company_id.id)
+    company_id = fields.Many2one('res.company', 'Compagnie', default=lambda self: self.env.company.id)
     versement_ids = fields.One2many("hr_payroll_custom.statement_301_versement", "statement_301_id",
                                     "Versements ou à Verser")
     line_ids = fields.One2many("hr_payroll_custom.statement_301_line", "statement_301_id", "Lignes")
@@ -75,7 +75,8 @@ class Statement301(models.Model):
                     ELSE sum(plb.total) 
                 END as amount_brut_total
             FROM 
-                (SELECT * FROM hr_payslip WHERE date_from >= %(date_from)s AND date_to <= %(date_to)s) p
+                (SELECT * FROM hr_payslip WHERE date_from >= %(date_from)s AND date_to <= %(date_to)s
+                 AND company_id = %(company_id)s) p
                 left join hr_employee e on (p.employee_id = e.id) 
                 left join hr_payslip_line plwds on (plwds.employee_id = e.id and plwds.slip_id = p.id and 
                 plwds.code = 'TJRPAY')
@@ -98,7 +99,8 @@ class Statement301(models.Model):
         """
         _params = {
             "date_from": self.date_from,
-            "date_to": self.date_to
+            "date_to": self.date_to,
+            "company_id": self.company_id.id,
         }
 
         self.env.cr.execute(_query, _params)

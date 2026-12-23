@@ -8,7 +8,7 @@
             <field name="inherit_id" ref="hr.view_employee_form"/>
             <field name="priority" eval="8"/>
             <field name="arch" type="xml">
-                <xpath expr="//div[@class='oe_button_box']" position="inside">
+                <xpath expr="//div[@name='button_box']" position="inside">
                     <button name="%(hr_family_child_act_window)d" type="action"
                             class="oe_stat_button" icon="fa-child" string="Enfants">
                     </button>
@@ -105,7 +105,7 @@
                 <field name="study_field" position="replace">
                     <field name="study_area_id"/>
                 </field>
-                <field name="employee_type" position="after">
+                <field name="employee_type_id" position="after">
                     <field name="type"/>
                 </field>
                 <notebook position="inside">

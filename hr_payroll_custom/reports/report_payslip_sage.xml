@@ -43,7 +43,7 @@
                                 <tr>
                                     <td rowspan="4" style="width:38%; border:0; border-right:1px solid #000; text-align:center; vertical-align:middle; padding:3px;">
                                         <t t-if="o.company_id.logo">
-                                            <img t-att-src="'data:image/png;base64,%s' % o.company_id.logo.decode('utf-8')"
+                                            <img t-att-src="image_data_uri(o.company_id.logo)"
                                                  style="max-height:34px; max-width:140px; display:block; margin:0 auto 4px auto;"/>
                                         </t>
                                         <div style="font-size:13px; font-weight:bold;"><span t-out="o.company_id.name"/></div>
@@ -73,7 +73,7 @@
                                 <tr>
                                     <td colspan="2" style="border:0;"><div class="lbl">Date d'embauche</div><div class="val ctr"><span t-out="dp['hiring_date']"/></div></td>
                                     <td colspan="2" style="border:0; border-left:1px solid #000;"><div class="lbl">Nombre de parts</div><div class="val ctr"><span t-out="dp['igr_part']"/></div></td>
-                                    <td style="border:0; border-left:1px solid #000;"><div class="lbl">Contrat</div><div class="val ctr"><span t-field="o.version_id.contract_type_id"/></div></td>
+                                    <td style="border:0; border-left:1px solid #000;"><div class="lbl">Contrat</div><div class="val ctr"><span t-field="o.version_id.employee_type_id"/></div></td>
                                 </tr>
                             </table>
                             <table style="width:100%; border-collapse:collapse; table-layout:fixed; border-top:1px solid #000;">
@@ -238,7 +238,6 @@
             <field name="model">hr.payslip</field>
             <field name="report_type">qweb-pdf</field>
             <field name="report_name">hr_payroll_custom.report_payslip</field>
-            <field name="report_file">hr_payroll_custom.report_payslip</field>
             <field name="print_report_name">"'Bulletin - %s' % (object.employee_id.name)"</field>
             <field name="paperformat_id" ref="hr_payroll_custom.paper_format_payslip"/>
             <field name="binding_model_id" ref="hr_payroll.model_hr_payslip"/>

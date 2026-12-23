@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!--
-        En Odoo 19, hr.contract est remplacé par hr.version.
+        Depuis Odoo 19, hr.contract est remplacé par hr.version.
         Il n'y a pas de vue standalone hr.version — les champs s'affichent
         dans l'onglet Payroll du formulaire hr.employee via des champs related.
     -->
@@ -25,7 +25,8 @@
                         string="📊 Simuler Paie"
                         type="object"
                         class="btn-info"
-                        invisible="not (version_id and wage > 0)"/>
+                        invisible="not (version_id and wage > 0)"
+                        groups="hr.group_hr_manager"/>
                 <button name="action_reinitialiser_calcul"
                         string="🔄 Réinitialiser"
                         type="object"
@@ -137,7 +138,8 @@
         <field name="model">hr.employee</field>
         <field name="inherit_id" ref="hr.hr_employee_list_view"/>
         <field name="arch" type="xml">
-            <xpath expr="//field[@name='job_id']" position="after">
+            <xpath expr="//field[@name='job_title']" position="after">
+                <field name="currency_id" column_invisible="1"/>
                 <field name="extra_pay"
                        string="Sursalaire"
                        optional="show"

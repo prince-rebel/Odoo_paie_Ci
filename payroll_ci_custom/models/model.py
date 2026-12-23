@@ -167,15 +167,15 @@ class HrVersion(models.Model):
         }
 
         for premium in self.fixed_premiums_ids:
-            if premium.input_type_id.code == 'TRSP':
+            if premium.prime_type_id.code == 'TRSP':
                 # Tout le transport va en non-imposable (règle TRSP CDI/CDD → INDMNI)
                 primes['transport_non_imposable'] = premium.amount * tx
                 primes['trsp_found'] = True
 
-            elif premium.input_type_id.code == 'ASM':
+            elif premium.prime_type_id.code == 'ASM':
                 primes['assurance'] = premium.amount * tx
 
-            elif premium.input_type_id.code == 'CMU':
+            elif premium.prime_type_id.code == 'CMU':
                 primes['cmu'] = premium.amount * tx
 
         # Si aucun TRSP configuré, applique le forfait par défaut de la règle TRSP (25 000 FCFA)

@@ -1,6 +1,6 @@
 # Odoo Paie Côte d'Ivoire
 
-Modules de gestion de la paie ivoirienne pour **Odoo 19.0 Enterprise**.
+Modules de gestion de la paie ivoirienne pour **Odoo 20.0 Enterprise** (branche `odoo20` ; la version Odoo 19 reste sur `Prod`).
 
 ## Modules inclus
 
@@ -32,9 +32,9 @@ Calcul inversé du sursalaire :
 
 ## Dépendances
 
-- Odoo 19.0 Enterprise
-- `hr`, `hr_payroll`, `hr_payroll_holidays`
-- `documents`, `report_xlsx`
+- Odoo 20.0 Enterprise
+- `hr`, `hr_holidays`, `hr_payroll`
+- `report_xlsx` (inclus dans ce dépôt)
 
 ## Installation
 
@@ -52,3 +52,13 @@ odoo-bin -d <database> -i hr_custom,hr_holidays_custom,hr_payroll_custom,payroll
 2. `hr_holidays_custom`
 3. `hr_payroll_custom`
 4. `payroll_ci_custom`
+
+## État de la version Odoo 20
+
+- Les entrées de bulletin (« autres entrées ») sont des règles salariales. Un type de prime crée sa règle automatiquement.
+- Le type de congé « Congés payés » (code `CONG`) est créé par `hr_holidays_custom`.
+- Les heures supplémentaires demandent des types de prestation de codes `HS15`, `HS50`, `HS75` et `HS100`, à créer dans Odoo.
+- L'allocation de congés demande de cocher les règles concernées (« utilisée pour le calcul des congés ») ; le livre de paie demande de cocher les règles à afficher.
+- Chaque société doit avoir sa « date de mise en service du système ».
+- `l10n_ci_liasse_fiscale` n'est pas adapté à Odoo 20.
+- Testé sur Odoo 20 Community avec une simulation du module Paie. À valider sur une base de développement Odoo.sh avec la Paie Enterprise avant toute mise en production.

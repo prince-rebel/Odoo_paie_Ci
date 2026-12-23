@@ -71,7 +71,7 @@ class PayrollBalanceAnyAccount(models.Model):
     job_search_time = fields.Boolean("Préavis effectué a plein temps?", default=False,
                                      help="Cocher si l'agent n'a pas bénéficié de ces jours de recherche d'emploi")
     company_id = fields.Many2one('res.company', 'Compagnie', required=True,
-                                 default=lambda self: self.env.user.company_id.id)
+                                 default=lambda self: self.env.company.id)
     last_salary_line_ids = fields.One2many('hr_payroll_custom.last_salary_line', 'balance_any_account_id',
                                            'Derniers bulletins')
     net_payable = fields.Float("Net à payer", digits=(16, 0), store=True,
@@ -87,11 +87,11 @@ class PayrollBalanceAnyAccount(models.Model):
                                               'Rubrique non imposable')
     taken_into_account = fields.Boolean('Pris en compte', default=False)
 
-    _sql_constraints = [
-        ('balance_any_account_uniq', 'unique(employee_id)',
+    _balance_any_account_uniq = models.Constraint(
+        'unique(employee_id)',
          "Il ne peut y avoir qu'un seul calcul du solde de tout compte d'un employé. Merci rechercher celui qui a "
-         "été crée."),
-    ]
+         "été crée.",
+    )
 
     @api.onchange('employee_id')
     @api.depends('employee_id')
@@ -102,7 +102,7 @@ class PayrollBalanceAnyAccount(models.Model):
             self.date_return_last_holidays = self.employee_id.date_return_last_holidays
 
             name = 'SOLDE DE TOUT COMPTE ' + self.employee_id.name + ' ' + (self.employee_id.first_name or '') + ' (' + \
-                   (self.employee_id.registration_number or '') + ')'
+                   (self.employee_id.identification_id or '') + ')'
             self.name = name
             version = self.employee_id.version_id
             self.version_id = version.id if version else False
@@ -164,6 +164,17 @@ class PayrollBalanceAnyAccount(models.Model):
             return id_rule
         else:
             return False
+
+    def _get_remaining_paid_leaves(self):
+        """Solde de congés payés (allocations validées moins congés validés) à la date de sortie."""
+        self.ensure_one()
+        leave_types = self.env['hr.work.entry.type'].search([('code', '=', 'CONG')])
+        consumed = self.employee_id._get_consumed_leaves(leave_types, self.end_date)[0][self.employee_id]
+        return sum(
+            data['days_remaining_leaves']
+            for allocations in consumed.values()
+            for allocation, data in allocations.items() if allocation
+        )
 
     def generate_data(self):
         for rec in self:
@@ -251,10 +262,10 @@ class PayrollBalanceAnyAccount(models.Model):
                             res_contract.append(vals)
 
                         for line in rec.version_id.fixed_premiums_ids.filtered(
-                                (lambda p: p.input_type_id.code != 'ALL_FAM')):
+                                (lambda p: p.prime_type_id.code != 'ALL_FAM')):
                             vals = {
                                 'balance_any_account_id': rec.id,
-                                'name': line.input_type_id.name,
+                                'name': line.prime_type_id.name,
                                 'amount': line.amount
                             }
                             res_contract.append(vals)
@@ -404,7 +415,7 @@ class PayrollBalanceAnyAccount(models.Model):
                         }
                         res_not_taxable.append(vals_not_taxable)
 
-                    leave_not_taken = ceil(rec.employee_id.remaining_leaves)
+                    leave_not_taken = ceil(rec._get_remaining_paid_leaves())
 
                     vals_recap_amout = round(((rec.sum_salary_elements - bonus_transport) / 30) * leave_not_taken)
                     bonus_on_gross += vals_recap_amout
@@ -427,7 +438,8 @@ class PayrollBalanceAnyAccount(models.Model):
                         days=1)
                     days_worked = min(days_worked.days, 30)
                     rec.spreading_period = notice_paid + days_worked + leave_not_taken + calendar_days_off
-                    if rec.motif_fin_contract_id.indemnity:
+                    # la moyenne n'est connue qu'à la fin du premier calcul
+                    if rec.motif_fin_contract_id.indemnity and rec.average_gross:
                         bonus = (rec.taxable_indemnity / rec.average_gross) * 30
                         rec.spreading_period += round(bonus)
 
@@ -439,26 +451,11 @@ class PayrollBalanceAnyAccount(models.Model):
                     date_to = first_day_month + relativedelta.relativedelta(days=-1, months=1)
                     payslip_obj = self.env['hr.payslip']
                     version = self.env['hr.version'].browse(rec.version_id.id)
-                    # inputs = payslip_obj.get_inputs(version, first_day_month, date_to)
-                    # input_line_ids = []
-                    # if inputs:
-                    #     for input in inputs:
-                    #         temp = [0, False, input]
-                    #         input_line_ids += [temp]
-                    # worked_days = payslip_obj.get_worked_day_lines(contract, first_day_month, date_to)
-                    # worked_days_line_ids = []
-                    # if worked_days:
-                    #     for worked_day in worked_days:
-                    #         if worked_day['code'] == 'WORK100':
-                    #             worked_day['number_of_days'] = days_worked
-                    #         temp = [0, False, worked_day]
-                    #         worked_days_line_ids += [temp]
                     locale = self.env.context.get('lang') or 'fr_FR'
 
                     vals = {
                         'name': _('Salary Slip of %s for %s') % (
-                            rec.employee_id.name, tools.ustr(
-                                babel.dates.format_date(date=first_day_month, format='MMMM-y', locale=locale))),
+                            rec.employee_id.name, babel.dates.format_date(date=first_day_month, format='MMMM-y', locale=locale)),
                         'employee_id': rec.employee_id.id,
                         'date_from': first_day_month,
                         'date_to': date_to,
@@ -466,30 +463,15 @@ class PayrollBalanceAnyAccount(models.Model):
                         'struct_id': version.structure_type_id.default_struct_id.id
                     }
                     payslip_id = payslip_obj.create(vals)
-                    payslip_id._compute_input_line_ids()
-                    input_records_to_delete = {}
-                    for input_line in payslip_id.input_line_ids:
-                        input_rec = self.env['hr.payslip.input'].search(
-                            [('input_type_id', '=', input_line.input_type_id.id),
-                             ('payslip_id', '=', input_line.payslip_id.id)], limit=2)
-
-                        if len(input_rec) >= 2:
-                            input_records_to_delete[input_rec[1].id] = True
-                    # Suppression des rubiques généré en doublon
-                    self.env['hr.payslip.input'].browse(list(input_records_to_delete.keys())).unlink()
-
-                    logging.info(f"{'=' * 50}>L468")
                     payslip_id.compute_sheet()
-                    logging.info(f"{'=' * 50}>L470")
                     monthly_salary_amount = self.env['hr.payslip.line'].search([('slip_id', '=', payslip_id.id),
                                                                                 ('code', '=', 'BRUT')], limit=1)
                     vals_recap_amount = monthly_salary_amount.total
                     bonus_on_gross += vals_recap_amount
                     vals_recap = {
                         'balance_any_account_id': rec.id,
-                        'name': 'Salaire ' + str(tools.ustr(
-                            babel.dates.format_date(date=rec.end_date, format='MMMM',
-                                                    locale=locale))).capitalize() + ' ' +
+                        'name': 'Salaire ' + babel.dates.format_date(date=rec.end_date, format='MMMM',
+                                                                     locale=locale).capitalize() + ' ' +
                                 str(year) + ' (' + str(days_worked) + ' jours)',
                         'amount': vals_recap_amount
                     }
@@ -691,19 +673,11 @@ class PayrollLastSalary(models.Model):
 
     @api.depends('payslip_id')
     def get_data(self):
-        if self.payslip_id:
-            gross_amount = 0
-            for line in self.payslip_id.line_ids:
-                if line.code == 'BRUT':
-                    gross_amount += line.total
-                    break
-
-            self.gross_amount = gross_amount
-            period = self.payslip_id.date_from
-            self.period = datetime.strftime(period, '%m-%Y')
-
-        else:
-            raise ValidationError(_("Vous devez définir le bulletin avant d'effectuer cette action."))
+        for rec in self:
+            if not rec.payslip_id:
+                raise ValidationError(_("Vous devez définir le bulletin avant d'effectuer cette action."))
+            rec.gross_amount = rec.payslip_id.get_amountbycode('BRUT', rec.payslip_id.line_ids)
+            rec.period = rec.payslip_id.date_from.strftime('%m-%Y')
 
 
 class PayrollSalaryElements(models.Model):
@@ -721,8 +695,7 @@ class PayrollSalaryElements(models.Model):
     def get_rule(self):
         for rec in self:
             if rec.input_type_id:
-                rule_rec = self.env['hr.salary.rule'].search([('code', '=', rec.input_type_id.code)], limit=1)
-                rec.rule_id = rule_rec.id
+                rec.rule_id = rec.input_type_id.prime_type_id.salary_rule_id
 
 
 class PayrollAllowances(models.Model):

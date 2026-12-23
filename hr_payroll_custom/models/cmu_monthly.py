@@ -22,7 +22,7 @@ class CmuMonthly(models.Model):
                 if employee_ids:
                     employees = rec.env['hr.employee'].search([('type', '!=', 'p'), ('id', 'in', employee_ids),
                                                                ('cmu_contributor','!=','do_not_contribute')
-                                                                ], order='registration_number')
+                                                                ], order='identification_id')
                     for emp in employees:
                         val = {
                             'cmu_monthly_id': rec.id,
@@ -84,7 +84,7 @@ class CmuMonthly(models.Model):
     date_to = fields.Date('Date de fin')
     amount  = fields.Integer('Montant à payer', compute='get_amount')
     total_workforce = fields.Integer('Effectif total', compute='get_amount')
-    company_id = fields.Many2one('res.company', 'Compagnie', default=lambda self: self.env.user.company_id.id)
+    company_id = fields.Many2one('res.company', 'Compagnie', default=lambda self: self.env.company.id)
     line_ids = fields.One2many("hr_payroll_custom.cmu_monthly_line", "cmu_monthly_id", "Lignes")
 
     def get_amount(self):
@@ -94,7 +94,7 @@ class CmuMonthly(models.Model):
 
     def export_xls(self):
         for rec in self:
-            #context = rec._context
+            #context = rec.env.context
             rec.ensure_one()
             datas = {'ids': rec.ids}
             datas['model'] = 'hr_payroll_custom.cmu_monthly'

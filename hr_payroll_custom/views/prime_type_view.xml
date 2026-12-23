@@ -58,18 +58,16 @@
                         </group>
 
                         <group string="Éléments générés automatiquement"
-                               invisible="not input_type_id">
-                            <field name="input_type_id" readonly="1" string="Type d'entrée"/>
-                            <field name="salary_rule_id" readonly="1" string="Règle salariale"
-                                   invisible="not salary_rule_id"/>
+                               invisible="not salary_rule_id">
+                            <field name="salary_rule_id" readonly="1" string="Règle salariale"/>
                         </group>
 
                         <div class="alert alert-info" role="alert"
-                             invisible="is_system or input_type_id">
-                            La règle salariale et le type d'entrée seront créés automatiquement lors de l'enregistrement.
+                             invisible="is_system or salary_rule_id">
+                            La règle salariale sera créée automatiquement lors de l'enregistrement.
                         </div>
                         <div class="alert alert-success" role="alert"
-                             invisible="is_system or not input_type_id">
+                             invisible="is_system or not salary_rule_id">
                             Cette rubrique est active. Elle apparaîtra dans la liste des primes du contrat
                             et sera calculée automatiquement sur les bulletins.
                         </div>
@@ -93,33 +91,6 @@
                 </p>
             </field>
         </record>
-
-        <!-- ─── SERVER ACTION : migration one-shot des contrats existants ─── -->
-        <record id="action_migrate_legacy_premiums" model="ir.actions.server">
-            <field name="name">Migrer les primes existantes (TRSP / ASM / CMU)</field>
-            <field name="model_id" ref="hr_payroll_custom.model_hr_payroll_custom_prime_type"/>
-            <field name="binding_model_id" ref="hr_payroll_custom.model_hr_payroll_custom_prime_type"/>
-            <field name="binding_view_types">list,form</field>
-            <field name="state">code</field>
-            <field name="code">action = records.action_migrate_legacy_premiums()</field>
-        </record>
-
-        <!-- ─── MENU CONFIGURATION (nouveau groupe) ─── -->
-        <menuitem
-            id="menu_payroll_configuration"
-            name="Configuration"
-            parent="hr_work_entry_enterprise.menu_hr_payroll_root"
-            sequence="99"
-            groups="hr_payroll.group_hr_payroll_manager"/>
-
-        <!-- ─── MENU ITEM Types de primes ─── -->
-        <menuitem
-            id="menu_prime_type"
-            name="Types de primes"
-            parent="hr_payroll_custom.menu_payroll_configuration"
-            action="prime_type_action"
-            sequence="5"
-            groups="hr_payroll.group_hr_payroll_manager"/>
 
     </data>
 </odoo>

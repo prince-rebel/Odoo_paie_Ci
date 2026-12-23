@@ -7,17 +7,17 @@ class ResPartnerBank(models.Model):
     _inherit = 'res.partner.bank'
 
     partner_id = fields.Many2one(required=False)
-    acc_number = fields.Char(size=12)
+    account_number = fields.Char(size=12)
     box_office_code = fields.Char('Code guichet', size=5)
     rib = fields.Char('Clé RIB', size=2)
 
-    @api.constrains('acc_number','box_office_code','rib')
-    def _check_length_acc_number(self):
+    @api.constrains('account_number','box_office_code','rib')
+    def _check_length_account_number(self):
         for rec in self:
-            len_acc_number = len(rec.acc_number) if rec.acc_number else 0
+            len_account_number = len(rec.account_number) if rec.account_number else 0
             len_rib = len(rec.rib) if rec.rib else 0
             len_box_office_code = len(rec.box_office_code) if rec.box_office_code else 0
-            if len_acc_number < 12:
+            if len_account_number < 12:
                 raise ValidationError(_("Le numero de compte doit être obligatoirement de 12 caractères. "
                                         "Merci de faire les vérifications nécessaires."))
             if len_box_office_code < 5:
