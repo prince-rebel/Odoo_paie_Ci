@@ -7,31 +7,15 @@
             <field name="inherit_id" ref="hr_custom.hr_employee_form_inherit"/>
             <field name="priority" eval="8"/>
             <field name="arch" type="xml">
-                <field name="employee_status" position="after">
-                    <field name="annual_leave_payment_date"/>
-                    <field name="days_worked_since_last_leave"/>
-                    <field name="leave_balance"/>
-                </field>
-                <field name='part_cmu' position="after">
+                <field name="identification_cmu" position="after">
                     <field name="cmu_contributor"/>
                 </field>
-                <notebook position="inside">
+                <page name="payroll_information" position="after">
                     <page string="Primes" name="primes_page" groups="hr_payroll.group_hr_payroll_user">
-                        <div class="alert alert-info mb-3" role="alert">
-                            <i class="fa fa-info-circle me-1"/>
-                            <strong>Comment ajouter une prime :</strong>
-                            <ul class="mb-0">
-                                <li>Prime déjà connue (Transport, Rendement, Gratification,
-                                    Congé, Indemnité de représentation...) : sélectionnez-la
-                                    dans la liste et indiquez le montant.</li>
-                                <li>Nouvelle prime qui n'existe pas encore : un responsable paie
-                                    clique sur "Créer et modifier..." et précise si
-                                    elle est <strong>imposable</strong> ou
-                                    <strong>non imposable</strong>. Elle sera ensuite prise
-                                    en compte automatiquement dans le bulletin de paie, sans
-                                    intervention technique.</li>
-                            </ul>
-                        </div>
+                        <p class="text-muted">
+                            Choisissez la prime dans la liste et indiquez le montant du mois. Pour une prime qui
+                            n'existe pas encore, « Créer et modifier... » permet de préciser si elle est imposable.
+                        </p>
                         <field name="fixed_premiums_ids" nolabel="1">
                             <list editable="bottom">
                                 <field name="prime_type_id" string="Prime" options="{'no_quick_create': True}"/>
@@ -42,7 +26,7 @@
                             </list>
                         </field>
                     </page>
-                </notebook>
+                </page>
             </field>
         </record>
 

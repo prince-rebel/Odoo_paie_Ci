@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Calcul Salarial Côte d\'Ivoire',
-    'version': '20.0.1.2.0',
+    'version': '20.0.1.3.0',
     'category': 'Human Resources/Payroll',
     'summary': 'Calcul inversé du sursalaire pour atteindre un net souhaité - Côte d\'Ivoire',
     'description': """

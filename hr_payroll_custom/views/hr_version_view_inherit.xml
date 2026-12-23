@@ -13,13 +13,24 @@
             <field name="inherit_id" ref="hr.view_employee_form"/>
             <field name="priority" eval="10"/>
             <field name="arch" type="xml">
-                <!-- Afficher convention/secteur/sursalaire dans le groupe contrat de l'onglet Payroll -->
-                <!-- Insertion après structure_type_id qui est un champ direct de group[@name='contract'] -->
-                <field name="structure_type_id" position="after">
-                    <field name="convention_id"/>
-                    <field name="activity_area_id"/>
+                <!-- Le sursalaire suit le salaire ; convention et secteur ont leur propre groupe -->
+                <xpath expr="//group[@name='contract']/div[@name='wage']" position="after">
                     <field name="extra_pay"/>
-                </field>
+                </xpath>
+                <group name="work_time" position="before">
+                    <group name="ci_convention" string="Convention collective">
+                        <field name="convention_id"/>
+                        <field name="activity_area_id" string="Secteur d'activité"/>
+                    </group>
+                </group>
+                <!-- Données reprises de l'ancien logiciel, à côté des congés -->
+                <group name="ci_leaves_group" position="inside">
+                    <group name="ci_leave_takeover" string="Reprise de l'ancien logiciel">
+                        <field name="annual_leave_payment_date" string="Dernier congé payé le"/>
+                        <field name="days_worked_since_last_leave" string="Jours travaillés depuis ce congé"/>
+                        <field name="leave_balance" string="Bruts perçus depuis ce congé (FCFA)"/>
+                    </group>
+                </group>
                 <xpath expr="//div[@name='contract_dates']" position="after">
                     <field name="fixed_term" string="Contrat à durée déterminée (CDD)" invisible="not contract_date_end"/>
                     <field name="cdd_previous_gross" invisible="not contract_date_end or not fixed_term"/>
