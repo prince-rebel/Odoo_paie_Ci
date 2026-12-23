@@ -8,33 +8,98 @@
             <field name="inherit_id" ref="hr.view_employee_form"/>
             <field name="priority" eval="8"/>
             <field name="arch" type="xml">
+                <!-- Boutons de suivi : icônes du jeu d'Odoo 20 (les « fa-* » ne s'affichent plus) -->
                 <xpath expr="//div[@name='button_box']" position="inside">
                     <button name="%(hr_family_child_act_window)d" type="action"
-                            class="oe_stat_button" icon="fa-child" string="Enfants">
-                    </button>
-
+                            class="oe_stat_button" icon="family_history" string="Enfants"/>
                     <button name="%(hr_family_contact_act_window)d" type="action"
-                            class="oe_stat_button" icon="fa-address-book" string="Urgences">
-                    </button>
-
+                            class="oe_stat_button" icon="emergency" string="Urgences"/>
                     <button name="button_mission_pro" type="object"
-                            class="oe_stat_button" icon="fa-bullseye" string="Mission pro.">
-                    </button>
+                            class="oe_stat_button" icon="travel" string="Missions"/>
                     <button name="button_work_accident" type="object"
-                            class="oe_stat_button" icon="fa-tasks" string="Accidents de travail">
-                    </button>
+                            class="oe_stat_button" icon="work" string="Accidents de travail"/>
+                </xpath>
 
-                </xpath>
-<xpath expr="//field[@name='identification_id']" position="attributes">
+                <!-- En-tête : le matricule sous le nom -->
+                <xpath expr="//field[@name='identification_id']" position="attributes">
                     <attribute name="required">1</attribute>
+                    <attribute name="string">Matricule</attribute>
+                    <attribute name="placeholder">Matricule</attribute>
                 </xpath>
-                <field name="identification_id" position="after">
-                    <field name="identification_cnps"/>
-                    <field name="identification_cmu"/>
+                <xpath expr="//div[@name='employee_photo_and_info']//h1" position="after">
+                    <label for="identification_id" string="Matricule" class="d-md-none"/>
+                    <div class="d-flex align-items-baseline w-md-50 gap-2" name="matricule">
+                        <i class="oi d-none d-md-inline-flex" data-icon="badge" title="Matricule"/>
+                    </div>
+                </xpath>
+                <div name="matricule" position="inside">
+                    <field name="identification_id" position="move"/>
+                </div>
+
+                <!-- Onglet Travail : affectation, puis classement et paiement -->
+                <field name="department_id" position="before">
+                    <field name="direction_id"/>
                 </field>
-                <field name="birthday" position="after">
-                    <field name="age"/>
+                <field name="department_id" position="after">
+                    <field name="service_id"/>
                 </field>
+                <group name="work" position="attributes">
+                    <attribute name="string">Affectation</attribute>
+                </group>
+                <group name="work" position="after">
+                    <group name="ci_classification" string="Classement et paiement">
+                        <field name="nature_employe"/>
+                        <field name="employee_category_id"/>
+                        <field name="employee_status"/>
+                        <field name="salary_category_id"/>
+                        <field name="payment_method" string="Moyen de paiement"/>
+                    </group>
+                </group>
+
+                <!-- Lieu de travail jour par jour : rarement rempli, déplacé dans Paramètres -->
+                <group name="identification_group" position="after">
+                    <group name="ci_daily_location" string="Lieu de travail par jour"/>
+                </group>
+                <group name="ci_daily_location" position="inside">
+                    <field name="monday_location_id" position="move"/>
+                    <field name="tuesday_location_id" position="move"/>
+                    <field name="wednesday_location_id" position="move"/>
+                    <field name="thursday_location_id" position="move"/>
+                    <field name="friday_location_id" position="move"/>
+                    <field name="saturday_location_id" position="move"/>
+                    <field name="sunday_location_id" position="move"/>
+                </group>
+
+                <!-- Onglet Paie : embauche et ancienneté à droite du contrat -->
+                <field name="employee_type_id" position="after">
+                    <field name="type" string="Mode de paie"/>
+                </field>
+                <group name="payroll_group" position="inside">
+                    <group string="Embauche et ancienneté" name="work_time">
+                        <field name="hiring_date"/>
+                        <field name="seniority_employee" string="Ancienneté (années)"/>
+                    </group>
+                </group>
+
+                <!-- Onglet Personnel : identité -->
+                <xpath expr="//group[@name='hr_birth_group']/field[@name='birthday']" position="attributes">
+                    <attribute name="string">Date de naissance</attribute>
+                </xpath>
+                <xpath expr="//group[@name='hr_birth_group']/field[@name='birthday']" position="after">
+                    <field name="age" string="Âge"/>
+                </xpath>
+                <xpath expr="//group[@name='citizenship']" position="attributes">
+                    <attribute name="string">Nationalité et pièces d'identité</attribute>
+                </xpath>
+                <xpath expr="//group[@name='citizenship']/field[@name='country_id']" position="after">
+                    <field name="piece_identite_id"/>
+                    <field name="num_piece"/>
+                </xpath>
+
+                <!-- Onglet Personnel : famille -->
+                <xpath expr="//field[@name='marital']" position="attributes">
+                    <attribute name="string">Situation matrimoniale</attribute>
+                </xpath>
                 <field name="spouse_complete_name" position="replace">
                     <field name="conjoint_name"
                         invisible="marital != 'married'"
@@ -46,77 +111,62 @@
                         invisible="marital != 'married'"
                         required="marital == 'married'"/>
                 </field>
-
                 <xpath expr="//field[@name='spouse_birthdate']" position="attributes">
                     <attribute name="string">Date de naissance conjoint(e)</attribute>
                     <attribute name="required">marital == 'married'</attribute>
                     <attribute name="invisible">marital != 'married'</attribute>
                 </xpath>
-                <xpath expr="//field[@name='marital']" position="attributes">
-                    <attribute name="string">Situation matrimoniale</attribute>
-                </xpath>
-
                 <field name="spouse_birthdate" position="after">
-                    <field name="birthplace"
+                    <field name="birthplace" string="Lieu de naissance conjoint(e)"
                         invisible="marital != 'married'"
                         required="marital == 'married'"/>
                     <field name="num_cmu_conjoint"
                         invisible="marital != 'married'"/>
-                </field>
-                <field name="num_cmu_conjoint" position="after">
                     <field name="spouse_employed" invisible="marital != 'married'"/>
-                    <field name="extra_half_part" invisible="marital == 'married' or children"/>
-                    <field name="part_igr"/>
-                    <field name="part_cmu"/>
-                    <field name="cmu_extra_children" invisible="not cmu_extra_children"/>
                 </field>
                 <xpath expr="//field[@name='children']" position="attributes">
-                    <attribute name="string">Nombre d'enfants (Part IGR)</attribute>
+                    <attribute name="string">Enfants à charge (parts ITS)</attribute>
                 </xpath>
-                <field name="children" position="before">
-                    <field name="total_children"/>
-                </field>
-                <field name="children" position="after">
-                    <field name="disabled_children" invisible="not children"/>
-                </field>
-                <field name="job_id" position="before">
-                    <field name="nature_employe"/>
-                </field>
-                <field name="job_id" position="after">
-                    <field name="employee_category_id"/>
-                    <field name="salary_category_id"/>
-                    <field name="payment_method"/>
-                    <field name="employee_status"/>
-                </field>
-                <field name="country_of_birth" position="after">
-                    <field name="piece_identite_id"/>
-                    <field name="num_piece"/>
-                </field>
-                <group name="payroll_group" position="after">
-                    <group string="Période de travail" name="work_time">
-                        <field name="hiring_date"/>
-                        <field name="seniority_employee"/>
+
+                <!-- Les groupes se lisent deux par deux : contact | naissance, pièces | CNPS et CMU,
+                     famille | enfants et parts, adresse | urgence, études | documents, visa -->
+                <xpath expr="//group[@name='citizenship']" position="after">
+                    <group name="ci_social" string="CNPS et CMU">
+                        <field name="identification_cnps"/>
+                        <field name="identification_cmu"/>
+                        <field name="part_cmu" string="Personnes couvertes par la CMU"/>
+                        <field name="cmu_extra_children" invisible="not cmu_extra_children"/>
                     </group>
+                    <xpath expr="//group[@name='hr_family_group']" position="move"/>
+                    <group name="ci_children" string="Enfants et parts">
+                        <field name="total_children" string="Nombre total d'enfants"/>
+                        <field name="disabled_children" invisible="not children"/>
+                        <field name="extra_half_part" invisible="marital == 'married' or children"/>
+                        <field name="part_igr" string="Parts ITS"/>
+                    </group>
+                    <xpath expr="//group[@name='hr_location_group']" position="move"/>
+                    <xpath expr="//field[@name='emergency_contact']/.." position="move"/>
+                    <xpath expr="//group[@name='hr_education_group']" position="move"/>
+                    <xpath expr="//group[@name='hr_document_group']" position="move"/>
+                </xpath>
+                <xpath expr="//group[@name='ci_children']/field[@name='total_children']" position="after">
+                    <field name="children" position="move"/>
+                </xpath>
+                <group name="hr_location_group" position="attributes">
+                    <attribute name="string">Adresse</attribute>
                 </group>
                 <field name="certificate" position="replace">
                     <field name="level_of_study_id"/>
                     <field name="diplome_id"/>
                 </field>
-                <field name="department_id" position="before">
-                    <field name="direction_id"/>
-                </field>
-                <field name="department_id" position="after">
-                    <field name="service_id"/>
-                </field>
                 <field name="study_field" position="replace">
                     <field name="study_area_id"/>
                 </field>
-                <field name="employee_type_id" position="after">
-                    <field name="type"/>
-                </field>
-                <notebook position="inside">
 
-                    <page string="Visites médicales">
+                <!-- Visites médicales et sanctions réunies dans un seul onglet -->
+                <page name="personal_information" position="after">
+                    <page string="Suivi RH" name="ci_hr_follow_up">
+                        <separator string="Visites médicales"/>
                         <field name="medical_visit_ids">
                             <list editable="top">
                                 <field name="name" required="1"/>
@@ -126,8 +176,7 @@
                                 <field name="remark"/>
                             </list>
                         </field>
-                    </page>
-                    <page string="Sanctions">
+                        <separator string="Sanctions"/>
                         <field name="professional_sanctions_ids">
                             <list>
                                 <field name="name"/>
@@ -138,7 +187,7 @@
                             </list>
                         </field>
                     </page>
-                </notebook>
+                </page>
             </field>
         </record>
 

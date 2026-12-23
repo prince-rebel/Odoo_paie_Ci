@@ -1,6 +1,6 @@
 {
     'name': 'Personnalisation du module Congé',
-    'version': '20.0.1.1.0',
+    'version': '20.0.1.2.0',
     'summary': "Ce module permet de personnaliser le module congé natif afin de l'adapter aux réalités Ivoiriennes",
     'description': """
     - Prise en compte des prévision congés
