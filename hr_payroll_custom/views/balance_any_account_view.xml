@@ -8,8 +8,10 @@
             <field name="arch" type="xml">
                 <form string="Balance any account form">
                     <header>
-                        <button name="generate_data" string="Calculer" type="object" invisible="state != 'draft'"/>
+                        <button name="action_compute" string="Calculer" type="object" invisible="state != 'draft'"/>
                         <button name="action_done" string="Valider" type="object" invisible="state != 'draft'"/>
+                        <button name="action_print_receipt" string="Imprimer le reçu" type="object"
+                                invisible="state != 'validate'"/>
                         <field name="state" widget="statusbar"/>
                     </header>
 

@@ -2,19 +2,10 @@
 <odoo>
     <data>
         <template id="report_template_header">
-            <t t-if="not o" t-set="o" t-value="doc"/>
-            <t t-if="not company">
-                <!-- Multicompany -->
-                <t t-if="company_id">
-                    <t t-set="company" t-value="company_id"/>
-                </t>
-                <t t-elif="o and 'company_id' in o">
-                    <t t-set="company" t-value="o.company_id.sudo()"/>
-                </t>
-                <t t-else="else">
-                    <t t-set="company" t-value="res_company"/>
-                </t>
-            </t>
+            <!-- Odoo 20 fournit toujours « company » (la société courante) : celle du document passe avant -->
+            <t t-set="document" t-value="o or doc or docs"/>
+            <t t-if="document and 'company_id' in document and document.company_id"
+               t-set="company" t-value="document.company_id[:1].sudo()"/>
             <div class="header">
                 <div class="row">
                     <div class="col-3 mb4" style="margin-bottom:20px;">
@@ -28,7 +19,7 @@
                             <tr>
                                 <td style="width: 50%; border-style: none; font-size: 16px; text-align:left;font-family:DejaVu Serif;">
                                     <div style="text-align:left;margin-left:2px;font-family:DejaVu Serif;">
-                                        <strong style="color: #FF9633;">« Partout, proche de vous »</strong>
+                                        <strong t-out="company.name"/>
                                         <br/>
                                         --------------------
                                         <br/>
@@ -60,35 +51,16 @@
         <template id="report_template_pagination_footer">
             <div class="footer">
                 <div class="text-center">
-                    <t t-if="not o" t-set="o" t-value="docs"/>
-                    <t t-if="not company">
-                        <!-- Multicompany -->
-                        <t t-if="company_id">
-                            <t t-set="company" t-value="company_id"/>
-                        </t>
-                        <t t-elif="o and 'company_id' in o">
-                            <t t-set="company" t-value="o.company_id.sudo()"/>
-                        </t>
-                        <t t-else="else">
-                            <t t-set="company" t-value="res_company"/>
-                        </t>
-                    </t>
+                    <!-- Odoo 20 fournit toujours « company » (la société courante) : celle du document passe avant -->
+                    <t t-set="document" t-value="o or doc or docs"/>
+                    <t t-if="document and 'company_id' in document and document.company_id"
+                       t-set="company" t-value="document.company_id[:1].sudo()"/>
                     <center>
                         <div class="pagination" style="margin-left: auto;margin-right: auto;width: 6em">
                             <span class="page"/>/
                             <span class="topage"/>
                         </div>
-                        <div style="font-size: 9px; border-top: 1px dashed #FF9633; margin-bottom: 10px;font-family:DejaVu Serif;">
-                            <strong>
-                                VEONE TECHNOLOGIE
-                                <br/>
-                                Siège social : Abidjan Bonoumin ,302 Ilot 23, I 80, Abidjan
-
-                                <br/>
-                                www.veone.net
-                                <br/>
-                            </strong>
-                        </div>
+                        <t t-call="hr_custom.report_company_footer"/>
                     </center>
                 </div>
             </div>

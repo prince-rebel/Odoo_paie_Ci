@@ -15,4 +15,22 @@
         <field name="count_days_as">calendar</field>
         <field name="include_public_holidays_in_duration" eval="True"/>
     </record>
+
+    <!-- Créée et validée par la notification d'une mise à pied ; amount_rate à 0 : la paie déduit tous les jours -->
+    <record id="work_entry_type_suspension" model="hr.work.entry.type">
+        <field name="name">Mise à pied</field>
+        <field name="code">MAP</field>
+        <field name="display_code">MAP</field>
+        <field name="country_id" eval="False"/>
+        <field name="count_as">absence</field>
+        <field name="amount_rate">0.0</field>
+        <field name="unpaid" eval="True"/>
+        <field name="requires_allocation" eval="False"/>
+        <field name="time_off_selectable" eval="False"/>
+        <field name="leave_validation_type">no_validation</field>
+        <field name="request_unit">day</field>
+        <field name="unit_of_measure">day</field>
+        <field name="count_days_as">calendar</field>
+        <field name="include_public_holidays_in_duration" eval="True"/>
+    </record>
 </odoo>

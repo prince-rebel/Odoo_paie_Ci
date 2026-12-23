@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <template id="report_employment_certificate">
+            <t t-call="web.html_container">
+                <t t-foreach="docs" t-as="o">
+                    <t t-set="period" t-value="periods[o.id]"/>
+                    <t t-call="hr_custom.hr_layout">
+                        <div class="page" style="font-family: DejaVu Serif; font-size: 17px;">
+                            <h3 style="text-align: center; border: 3px solid black; padding: 15px; margin: 0 20% 40px 20%;">
+                                <b>CERTIFICAT DE TRAVAIL</b>
+                            </h3>
+                            <p>
+                                Nous soussignés, <strong t-out="o.company_id.name"/>, certifions que
+                                <t t-if="o.gender == 'male'">Monsieur</t>
+                                <t t-elif="o.gender == 'female'">Madame</t>
+                                <strong><span t-out="o.name"/> <span t-out="o.first_name"/></strong><t
+                                    t-if="o.identification_id">, matricule <span t-out="o.identification_id"/></t><t
+                                    t-if="o.identification_cnps">, numéro CNPS <span t-out="o.identification_cnps"/></t>,
+                                a fait partie de notre personnel du
+                                <strong t-out="period['start'].strftime('%d/%m/%Y')"/> au
+                                <strong t-out="period['end'].strftime('%d/%m/%Y')"/>.
+                            </p>
+                            <t t-if="period['jobs']">
+                                <p>Emplois occupés :</p>
+                                <table class="table table-bordered">
+                                    <thead>
+                                        <tr>
+                                            <th>Emploi</th>
+                                            <th>Du</th>
+                                            <th>Au</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-foreach="period['jobs']" t-as="job">
+                                            <td t-out="job['name']"/>
+                                            <td t-out="job['start'].strftime('%d/%m/%Y')"/>
+                                            <td t-out="job['end'].strftime('%d/%m/%Y')"/>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </t>
+                            <p>En foi de quoi, le présent certificat lui est délivré pour servir et valoir ce que de droit.</p>
+                            <div style="margin-top: 40px; text-align: right;">
+                                Fait à <t t-out="o.company_id.city or 'Abidjan'"/>, le
+                                <span t-out="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y')"/>
+                                <t t-set="signatory" t-value="o.company_id._get_hr_signatory(o)"/>
+                                <div style="margin-top: 20px;"><strong t-out="signatory['title']"/></div>
+                                <div style="margin-top: 90px;"><strong t-out="signatory['name']"/></div>
+                            </div>
+                        </div>
+                    </t>
+                </t>
+            </t>
+        </template>
+
+        <record id="action_report_employment_certificate" model="ir.actions.report">
+            <field name="name">Certificat de travail</field>
+            <field name="model">hr.employee</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="paperformat_id" ref="hr_custom.paper_format_letter"/>
+            <field name="report_name">hr_custom.report_employment_certificate</field>
+            <field name="print_report_name">'Certificat de travail - %s' % (object.name)</field>
+            <field name="binding_model_id" ref="hr.model_hr_employee"/>
+            <field name="binding_type">report</field>
+        </record>
+    </data>
+</odoo>

@@ -11,7 +11,7 @@
                                         <tr>
                                             <td style="width: 50%; border-style: none; font-size: 16px; text-align:left;">
                                                 <div style="text-align:left;margin-left:2px;font-family:DejaVu Serif;">
-                                                    <strong style="color: #FF9633;">« Partout, proche de vous »</strong>
+                                                    <strong t-out="res_company.name"/>
                                                     <br/>
                                                     --------------------
                                                     <br/>

@@ -10,18 +10,22 @@ Personnalisations RH de base :
 - Catégories salariales avec grilles de salaires
 - Champs spécifiques employé (CNPS, CMU, ancienneté, etc.)
 - Alertes de fin de contrat/période d'essai
+- Mesures disciplinaires : demande d'explication (72 heures), avertissement, mise à pied de 1 à 8 jours, lettre de sanction
+- Attestation de travail et certificat de travail
 
 ### `hr_holidays_custom`
 Gestion des congés ivoiriens :
 - Calcul des congés progressifs (jours calendaires ou ouvrables)
 - Allocation congés selon ancienneté
 - Reprise de service
+- Mise à pied : l'absence est créée par la sanction, sans saisie
 
 ### `hr_payroll_custom`
 Module principal de paie ivoirienne :
 - Règles salariales : IGR, ITS, CNPS (salariale & patronale), CMU, FDFP
 - Déclarations fiscales : CNPS mensuelle, ITS mensuelle, CMU mensuelle, FDFP mensuelle, État 301, DISA
-- Solde de tout compte
+- Solde de tout compte et reçu à signer
+- Gratification de fin d'année, calculée automatiquement si la société l'active
 - Primes fixes par employé
 - Livre de paie
 
@@ -67,6 +71,9 @@ odoo-bin -d <database> -i hr_custom,hr_holidays_custom,hr_payroll_custom,payroll
 - Parts ITS : un concubin compte comme un célibataire. Enfants à charge : mineurs, moins de 27 ans avec certificat de fréquentation, ou infirmes. Le nombre est recalculé quand la liste des enfants change, pas à chaque anniversaire.
 - Préavis (solde de tout compte) : proposé selon la catégorie et l'ancienneté (décret n° 2026-198 du 15 avril 2026), et modifiable.
 - Absences : la déduction suit le « Taux de rémunération » du type d'absence (0 % = tout est déduit, 100 % = rien, 50 % = la moitié). Un jour calendaire d'absence vaut un trentième. L'absence doit être approuvée avant la création du bulletin. Un mois entier sans salaire ne retient pas la CMU. Les congés payés (`CONG`) gardent leur propre calcul.
+- Mise à pied : notifier la sanction crée une absence « Mise à pied » (code `MAP`, taux 0 %) déjà approuvée ; la paie la déduit seule. À notifier avant la création du bulletin. Annuler la sanction annule l'absence.
+- Solde de tout compte : sans 13e mois ; la gratification suit le taux de la société (75 % par défaut).
+- Documents RH : nom, logo et coordonnées de la société de l'employé. Remplir la fiche de chaque société, dont le directeur des ressources humaines qui signe.
 - Chaque société doit avoir sa « date de mise en service du système ».
 - `l10n_ci_liasse_fiscale` n'est pas adapté à Odoo 20.
 - Testé sur Odoo 20 Community avec une simulation du module Paie. À valider sur une base de développement Odoo.sh avec la Paie Enterprise avant toute mise en production.

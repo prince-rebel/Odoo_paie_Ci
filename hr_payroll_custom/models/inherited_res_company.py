@@ -37,3 +37,19 @@ class ResCompany(models.Model):
     bonus_transport = fields.Integer('Primes de transport', default=30000,
                                      help="Renseignez la prime de transport non imposable selon la législation "
                                           "en vigueur")
+    # Gratification de fin d'année (art. 53 de la Convention collective interprofessionnelle)
+    gratification_auto = fields.Boolean(
+        "Calcul automatique de la gratification", default=False,
+        help="Si coché, la gratification de fin d'année est calculée automatiquement sur les bulletins du mois "
+             "de versement : taux x brut imposable du mois (hors gratification, allocation de congés et "
+             "transport) x jours de présence dans l'année / 360. Un montant saisi dans l'entrée GRATIF du "
+             "bulletin reste prioritaire.")
+    gratification_rate = fields.Float(
+        "Taux de la gratification (%)", default=75.0,
+        help="Pourcentage du brut imposable mensuel versé en gratification. La convention collective impose "
+             "au minimum 75 % du salaire minimum catégoriel.")
+    gratification_month = fields.Selection(
+        [(str(m), name) for m, name in enumerate(
+            ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre',
+             'Octobre', 'Novembre', 'Décembre'], start=1)],
+        string="Mois de versement de la gratification", default='12')

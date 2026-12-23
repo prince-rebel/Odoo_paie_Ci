@@ -3,19 +3,10 @@
     <data>
 
         <template id="report_template_header">
-            <t t-if="not o" t-set="o" t-value="doc"/>
-            <t t-if="not company">
-                <!-- Multicompany -->
-                <t t-if="company_id">
-                    <t t-set="company" t-value="company_id"/>
-                </t>
-                <t t-elif="o and 'company_id' in o">
-                    <t t-set="company" t-value="o.company_id.sudo()"/>
-                </t>
-                <t t-else="else">
-                    <t t-set="company" t-value="res_company"/>
-                </t>
-            </t>
+            <!-- Odoo 20 fournit toujours « company » (la société courante) : celle du document passe avant -->
+            <t t-set="document" t-value="o or doc or docs"/>
+            <t t-if="document and 'company_id' in document and document.company_id"
+               t-set="company" t-value="document.company_id[:1].sudo()"/>
             <div class="header">
                 <div class="row">
                     <div class="col-3 mb4" style="margin-bottom:20px;">
@@ -29,7 +20,7 @@
                             <tr>
                                 <td style="width: 50%; border-style: none; font-size: 16px; text-align:left;font-family:DejaVu Serif;">
                                     <div style="text-align:left;margin-left:2px;font-family:DejaVu Serif;">
-                                        <strong style="color: #FF9633;">« Partout, proche de vous »</strong>
+                                        <strong t-out="company.name"/>
                                         <br/>
                                         --------------------
                                         <br/>

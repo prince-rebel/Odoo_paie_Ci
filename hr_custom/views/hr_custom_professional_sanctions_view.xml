@@ -1,17 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <data>
-        <!-- vue des sanctions -->
         <record id="professional_sanctions_tree_view" model="ir.ui.view">
             <field name="name">hr_custom.professional_sanctions.tree</field>
             <field name="model">hr_custom.professional_sanctions</field>
             <field name="arch" type="xml">
-                <list>
-                    <field name="date_of_penalty" required="1"/>
-                    <field name="type_sanction_id" required="1"/>
-                    <field name="name" required="1"/>
-                    <field name="number_of_days_suspension" required="1"/>
-                    <field name="description"/>
+                <list decoration-muted="state in ('closed', 'cancel')">
+                    <field name="employee_id"/>
+                    <field name="name"/>
+                    <field name="explanation_deadline" optional="show"/>
+                    <field name="type_sanction_id"/>
+                    <field name="date_of_penalty"/>
+                    <field name="number_of_days_suspension" optional="hide"/>
+                    <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                    <field name="state" widget="badge" decoration-warning="state == 'requested'"
+                           decoration-danger="state == 'notified'"/>
                 </list>
             </field>
         </record>
@@ -20,16 +23,57 @@
             <field name="name">hr_custom.professional_sanctions.form</field>
             <field name="model">hr_custom.professional_sanctions</field>
             <field name="arch" type="xml">
-                <form>
+                <form string="Mesure disciplinaire">
+                    <header>
+                        <button name="action_request_explanation" type="object" class="btn-primary"
+                                string="Demander une explication" invisible="state != 'draft'"/>
+                        <button name="action_notify" type="object" class="btn-primary"
+                                string="Notifier la sanction" invisible="state != 'requested'"/>
+                        <button name="action_print_sanction_letter" type="object"
+                                string="Imprimer la lettre de sanction" invisible="state != 'notified'"/>
+                        <button name="action_print_explanation_request" type="object"
+                                string="Imprimer la demande d'explication"
+                                invisible="state not in ('requested', 'notified')"/>
+                        <button name="action_close" type="object" string="Classer sans suite"
+                                invisible="state not in ('draft', 'requested')"/>
+                        <button name="action_cancel" type="object" string="Annuler" invisible="state != 'notified'"
+                                confirm="Annuler cette sanction ? Une mise à pied ne sera plus retenue sur la paie."/>
+                        <button name="action_to_draft" type="object" string="Remettre en brouillon"
+                                invisible="state not in ('closed', 'cancel')"/>
+                        <field name="state" widget="statusbar" statusbar_visible="draft,requested,notified"/>
+                    </header>
                     <sheet>
                         <group>
-                            <field name="date_of_penalty" required="1"/>
-                            <field name="type_sanction_id" required="1"/>
-                            <field name="name" required="1"/>
-                            <field name="number_of_days_suspension" required="1"/>
-                            <field name="description"/>
+                            <group>
+                                <field name="employee_id" readonly="state != 'draft'"/>
+                                <field name="name" readonly="state not in ('draft', 'requested')"/>
+                                <field name="company_id" groups="base.group_multi_company"/>
+                            </group>
+                            <group string="Explication">
+                                <field name="explanation_request_datetime"
+                                       readonly="state not in ('draft', 'requested')"/>
+                                <field name="explanation_deadline"/>
+                                <field name="explanation_date" readonly="state != 'requested'"/>
+                            </group>
+                        </group>
+                        <group>
+                            <field name="description" readonly="state not in ('draft', 'requested')"/>
+                            <field name="explanation" readonly="state != 'requested'"/>
+                        </group>
+                        <group string="Sanction" name="sanction" invisible="state in ('draft', 'closed')">
+                            <group>
+                                <field name="type_sanction_id" readonly="state != 'requested'"/>
+                                <field name="kind" invisible="1"/>
+                                <field name="date_of_penalty" readonly="state != 'requested'"/>
+                            </group>
+                            <group name="suspension" invisible="kind != 'suspension'">
+                                <field name="number_of_days_suspension" readonly="state != 'requested'"/>
+                                <field name="suspension_start" readonly="state != 'requested'"/>
+                                <field name="suspension_end"/>
+                            </group>
                         </group>
                     </sheet>
+                    <chatter/>
                 </form>
             </field>
         </record>
@@ -38,28 +82,46 @@
             <field name="name">hr_custom.professional_sanctions.search</field>
             <field name="model">hr_custom.professional_sanctions</field>
             <field name="arch" type="xml">
-                <search string="Search. Sanctions">
+                <search string="Mesures disciplinaires">
+                    <field name="employee_id"/>
                     <field name="name"/>
+                    <filter string="Explication demandée" name="requested" domain="[('state', '=', 'requested')]"/>
+                    <filter string="Sanction notifiée" name="notified" domain="[('state', '=', 'notified')]"/>
                     <group>
-                        <filter string="sanctions" name="name" domain="[]"
-                                context="{'group_by':'name'}"/>
+                        <filter string="Employé" name="group_employee" context="{'group_by': 'employee_id'}"/>
+                        <filter string="Type sanction" name="group_type" context="{'group_by': 'type_sanction_id'}"/>
                     </group>
                 </search>
             </field>
         </record>
 
-        <record id="mode_of_sanctions_act_window" model="ir.actions.act_window">
-            <field name="name">Sanctions</field>
+        <record id="professional_sanctions_act_window" model="ir.actions.act_window">
+            <field name="name">Mesures disciplinaires</field>
             <field name="res_model">hr_custom.professional_sanctions</field>
             <field name="view_mode">list,form</field>
-            <field name="view_id" eval="False"/>
             <field name="search_view_id" ref="professional_sanctions_search_view"/>
             <field name="help" type="html">
-                <p class="oe_view_nocontent_create">
-                    Vous pouvez créer la premiere sanction pour les sanctions en cliquant
-                    sur le bouton créer situé en haut à gauche.
-                </p>
+                <p class="o_view_nocontent_smiling_face">Aucune mesure disciplinaire</p>
+                <p>Créez-en une, puis remettez la demande d'explication à l'employé.</p>
             </field>
+        </record>
+
+        <record id="type_of_penalty_tree_view" model="ir.ui.view">
+            <field name="name">hr_custom.type_of_penalty.tree</field>
+            <field name="model">hr_custom.type_of_penalty</field>
+            <field name="arch" type="xml">
+                <list editable="bottom">
+                    <field name="name"/>
+                    <field name="kind"/>
+                    <field name="number_of_days_suspension"/>
+                </list>
+            </field>
+        </record>
+
+        <record id="type_of_penalty_act_window" model="ir.actions.act_window">
+            <field name="name">Types de sanctions</field>
+            <field name="res_model">hr_custom.type_of_penalty</field>
+            <field name="view_mode">list</field>
         </record>
     </data>
 </odoo>

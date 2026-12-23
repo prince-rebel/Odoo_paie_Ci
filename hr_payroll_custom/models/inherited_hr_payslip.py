@@ -5,6 +5,7 @@ from odoo.exceptions import ValidationError
 from math import ceil
 import logging
 from datetime import date
+import calendar
 
 _logger = logging.getLogger(__name__)
 
@@ -141,6 +142,9 @@ class HrPayslip(models.Model):
         self.ensure_one()
         dates = {self.date_from + relativedelta.relativedelta(days=n)
                  for n in range((self.date_to - self.date_from).days + 1)}
+        end_date = self.env.context.get('payslip_end_date')
+        if end_date:
+            dates = {day for day in dates if day <= end_date}
         employee = self.employee_id.sudo().with_context(active_test=False)
         periods = {(v.contract_date_start, v.contract_date_end) for v in employee.version_ids if v.contract_date_start}
         if not periods and employee.hiring_date:
@@ -345,7 +349,7 @@ class HrPayslip(models.Model):
                 elif line.code == 'RQ_CONG':
                     quantity = int(rec.number_remaining_days_leave)
                 elif line.code == 'GRATIF' or line.code == 'P_13M':
-                    quantity = int(rec.jfisc)
+                    quantity = rec.get_gratification_days()
                 else:
                     quantity = rec.get_amount_rubrique('WORK100')
 
@@ -358,6 +362,46 @@ class HrPayslip(models.Model):
                 }
                 data.append(vals_gd)
         return data
+
+    def get_gratification_days(self):
+        """Jours de présence de l'employé dans l'année du bulletin, en base 360 (mois de 30 jours).
+
+        Début : 1er janvier, ou date d'embauche si elle est postérieure.
+        Fin : 31 décembre, ou date de départ si elle est antérieure.
+        Sert au prorata temporis de la gratification (art. 53 de la convention collective).
+        """
+        self.ensure_one()
+        if not self.date_to:
+            return 0
+        year = self.date_to.year
+        start = date(year, 1, 1)
+        end = date(year, 12, 31)
+        hiring_date = self.employee_id.hiring_date or (self.version_id.date_start if self.version_id else None)
+        if hiring_date and hiring_date > start:
+            start = hiring_date
+        departure_date = self.employee_id.departure_date
+        if departure_date and departure_date < end:
+            end = departure_date
+        if end < start:
+            return 0
+        # Le dernier jour d'un mois compte comme le 30 (février inclus).
+        end_day = 30 if end.day == calendar.monthrange(end.year, end.month)[1] else min(end.day, 30)
+        days = (end.month - start.month) * 30 + end_day - min(start.day, 30) + 1
+        return max(0, min(days, 360))
+
+    def is_gratification_payslip(self):
+        """Vrai si la gratification doit être calculée automatiquement sur ce bulletin."""
+        self.ensure_one()
+        company = self.company_id or self.employee_id.company_id
+        return bool(company.gratification_auto and self.date_from
+                    and self.date_from.month == int(company.gratification_month or 12))
+
+    def compute_gratification_amount(self, base):
+        """Gratification = base x taux société x jours de présence / 360, arrondie au franc."""
+        self.ensure_one()
+        company = self.company_id or self.employee_id.company_id
+        rate = company.gratification_rate or 0.0
+        return round((base or 0.0) * rate / 100.0 * self.get_gratification_days() / 360.0)
 
     def get_gross(self):
         """

@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <template id="report_letter_heading">
+            <t t-set="employee" t-value="o.employee_id"/>
+            <div style="text-align: right;">
+                <t t-out="o.company_id.city or 'Abidjan'"/>, le
+                <span t-out="letter_date.strftime('%d/%m/%Y')"/>
+            </div>
+            <div style="margin: 30px 0 30px 50%;">
+                <strong>
+                    <t t-if="employee.gender == 'male'">Monsieur</t>
+                    <t t-elif="employee.gender == 'female'">Madame</t>
+                    <span t-out="employee.name"/> <span t-out="employee.first_name"/>
+                </strong>
+                <br/>
+                <t t-if="employee.identification_id">Matricule : <span t-out="employee.identification_id"/><br/></t>
+                <t t-if="employee.job_id">Poste : <span t-out="employee.job_id.name"/></t>
+            </div>
+        </template>
+
+        <template id="report_letter_signatures">
+            <table style="width: 100%; margin-top: 45px; border-style: none;">
+                <tr>
+                    <td style="width: 50%; border-style: none; vertical-align: top;">
+                        <strong>L'employé(e)</strong>
+                        <br/>
+                        Reçu le ........................ à ............
+                        <br/>
+                        Signature :
+                    </td>
+                    <td style="width: 50%; border-style: none; vertical-align: top; text-align: right;">
+                        <t t-set="signatory" t-value="o.company_id._get_hr_signatory(o.employee_id)"/>
+                        <strong t-out="signatory['title']"/>
+                        <div style="margin-top: 80px;"><strong t-out="signatory['name']"/></div>
+                    </td>
+                </tr>
+            </table>
+        </template>
+
+        <template id="report_explanation_request">
+            <t t-call="web.html_container">
+                <t t-foreach="docs" t-as="o">
+                    <t t-call="hr_custom.hr_layout">
+                        <div class="page" style="font-family: DejaVu Serif; font-size: 16px;">
+                            <t t-set="request_date"
+                               t-value="context_timestamp(o.explanation_request_datetime or datetime.datetime.now())"/>
+                            <t t-call="hr_custom.report_letter_heading" letter_date="request_date"/>
+                            <h4 style="text-align: center;"><b>DEMANDE D'EXPLICATION</b></h4>
+                            <p><strong>Motif :</strong> <span t-out="o.name"/></p>
+                            <p t-if="o.description">Les faits suivants vous sont reprochés :</p>
+                            <p t-if="o.description" style="white-space: pre-wrap;" t-out="o.description"/>
+                            <p>
+                                Nous vous demandons de vous expliquer sur ces faits, par écrit ou oralement, dans un
+                                délai de 72 heures à compter de la réception de la présente demande. Si vous choisissez
+                                de vous expliquer oralement, vous pouvez vous faire assister par un à trois délégués
+                                du personnel.
+                            </p>
+                            <p>Passé ce délai, nous nous réservons le droit de prendre une décision.</p>
+                            <p style="margin-top: 20px;"><strong>Explication de l'employé(e) :</strong></p>
+                            <p t-if="o.explanation" style="white-space: pre-wrap;" t-out="o.explanation"/>
+                            <t t-else="">
+                                <div t-foreach="range(5)" t-as="line"
+                                     style="border-bottom: 1px dotted black; height: 28px;"/>
+                            </t>
+                            <t t-call="hr_custom.report_letter_signatures"/>
+                        </div>
+                    </t>
+                </t>
+            </t>
+        </template>
+
+        <template id="report_sanction_letter">
+            <t t-call="web.html_container">
+                <t t-foreach="docs" t-as="o">
+                    <t t-call="hr_custom.hr_layout">
+                        <div class="page" style="font-family: DejaVu Serif; font-size: 16px;">
+                            <t t-call="hr_custom.report_letter_heading" letter_date="o.date_of_penalty"/>
+                            <p>
+                                <strong>Objet :
+                                    <t t-if="o.kind == 'warning'">avertissement écrit</t>
+                                    <t t-elif="o.kind == 'suspension'">mise à pied sans salaire</t>
+                                    <t t-else="">licenciement</t>
+                                </strong>
+                            </p>
+                            <p>
+                                Le <span t-out="context_timestamp(o.explanation_request_datetime).strftime('%d/%m/%Y')"/>,
+                                nous vous avons remis une demande d'explication pour le motif suivant :
+                                <strong t-out="o.name"/>.
+                            </p>
+                            <p t-if="o.description" style="white-space: pre-wrap;" t-out="o.description"/>
+                            <p t-if="o.explanation or o.explanation_date">
+                                Après examen de vos explications<t t-if="o.explanation_date">, reçues le
+                                <span t-out="o.explanation_date.strftime('%d/%m/%Y')"/></t>,
+                                nous avons décidé de prendre la sanction ci-dessous.
+                            </p>
+                            <p t-else="">
+                                Vous n'avez pas donné d'explication dans le délai de 72 heures. Nous avons donc décidé
+                                de prendre la sanction ci-dessous.
+                            </p>
+                            <p t-if="o.kind == 'warning'">
+                                Nous vous adressons un <strong>avertissement écrit</strong>, qui sera versé à votre
+                                dossier.
+                            </p>
+                            <p t-elif="o.kind == 'suspension'">
+                                Nous prononçons une <strong>mise à pied sans salaire de
+                                <span t-out="o.number_of_days_suspension"/> jour(s)</strong>, du
+                                <span t-out="o.suspension_start.strftime('%d/%m/%Y')"/> au
+                                <span t-out="o.suspension_end.strftime('%d/%m/%Y')"/> inclus.
+                            </p>
+                            <p t-else="">
+                                Nous vous notifions votre <strong>licenciement</strong> pour le motif indiqué
+                                ci-dessus. La rupture de votre contrat prend effet à l'issue du préavis applicable,
+                                sauf faute lourde.
+                            </p>
+                            <p t-if="o.kind != 'dismissal'">
+                                Nous vous demandons de veiller à ce que de tels faits ne se reproduisent pas.
+                            </p>
+                            <t t-call="hr_custom.report_letter_signatures"/>
+                            <p style="font-size: 12px; margin-top: 40px;">
+                                Copie : inspection du travail ; dossier de l'employé(e).
+                            </p>
+                        </div>
+                    </t>
+                </t>
+            </t>
+        </template>
+
+        <record id="action_report_explanation_request" model="ir.actions.report">
+            <field name="name">Demande d'explication</field>
+            <field name="model">hr_custom.professional_sanctions</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="paperformat_id" ref="hr_custom.paper_format_letter"/>
+            <field name="report_name">hr_custom.report_explanation_request</field>
+            <field name="print_report_name">"Demande d'explication - %s" % (object.employee_id.name)</field>
+        </record>
+
+        <record id="action_report_sanction_letter" model="ir.actions.report">
+            <field name="name">Lettre de sanction</field>
+            <field name="model">hr_custom.professional_sanctions</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="paperformat_id" ref="hr_custom.paper_format_letter"/>
+            <field name="report_name">hr_custom.report_sanction_letter</field>
+            <field name="print_report_name">'Lettre de sanction - %s' % (object.employee_id.name)</field>
+        </record>
+    </data>
+</odoo>
