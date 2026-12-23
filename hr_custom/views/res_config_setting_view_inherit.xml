@@ -10,44 +10,6 @@
                 <block name="employees_setting_container" position="after">
                     <h2>Alertes</h2>
                     <div class="row mt16 o_settings_container" name="alert_contract">
-                        <div class="col-12 col-lg-6 o_setting_box" id="alert_contract_expiry_cadre">
-                            <div class="o_setting_right_pane">
-                                <label for="alert_contract_expiry_cadre"/>
-                                <span class="fa fa-lg fa-building-o" title="Values set here are company-specific."
-                                      role="img" aria-label="Values set here are company-specific."
-                                      groups="base.group_multi_company"/>
-                                <div class="row">
-                                    <div class="text-muted col-lg-8">
-                                        Alerte fin de contrat des cadres estimée en jour
-                                    </div>
-                                </div>
-                                <div class="content-group">
-                                    <div class="mt16">
-                                        <field name="alert_contract_expiry_cadre"/>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <!-- -->
-                        <div class="col-12 col-lg-6 o_setting_box" id="alert_contract_expiry_non_cadre">
-                            <div class="o_setting_right_pane">
-                                <label for="alert_contract_expiry_non_cadre"/>
-                                <span class="fa fa-lg fa-building-o" title="Values set here are company-specific."
-                                      role="img" aria-label="Values set here are company-specific."
-                                      groups="base.group_multi_company"/>
-                                <div class="row">
-                                    <div class="text-muted col-lg-8">
-                                        Alerte fin de contrat des non cadres estimée en jour
-                                    </div>
-                                </div>
-                                <div class="content-group">
-                                    <div class="mt16">
-                                        <field name="alert_contract_expiry_non_cadre"/>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <!-- -->
                         <div class="col-12 col-lg-6 o_setting_box" id="alert_trial_contract_expiry">
                             <div class="o_setting_right_pane">
                                 <label for="alert_trial_contract_expiry"/>

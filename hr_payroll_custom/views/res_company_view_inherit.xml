@@ -10,9 +10,6 @@
                 <field name="partner_id" position="before">
                     <field name="system_implementation_date"/>
                 </field>
-                <field name="partner_id" position="after">
-                    <field name="address"/>
-                </field>
                 <field name="retirement_age" position="after">
                     <field name="bonus_transport"/>
                 </field>

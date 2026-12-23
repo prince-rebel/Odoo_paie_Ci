@@ -50,7 +50,7 @@ class EmployeeXlsx(models.AbstractModel):
     ]
 
     cols = [
-        'identification_id', 'name', 'job_id', 'number_days_estimed_holidays', 'date_from', 'duree',
+        'registration_number', 'name', 'job_id', 'number_days_estimed_holidays', 'date_from', 'duree',
     ]
     i = 0
 
@@ -123,7 +123,7 @@ class EmployeeXlsx(models.AbstractModel):
     def generateLines(self, sheet, lines, content_format):
         row = 1
         for line in lines:
-            sheet.write(row, 0, line['identification_id'] or '', content_format)
+            sheet.write(row, 0, line['registration_number'] or '', content_format)
             sheet.write(row, 1, line['name'] or '', content_format)
             sheet.write(row, 2, line['gender'] or '', content_format)
             sheet.write(row, 3, line['job_id'] or '', content_format)
@@ -152,7 +152,7 @@ class EmployeeXlsx(models.AbstractModel):
             for i in self.months:
                 o += 1
                 for planning in holiday_planning:
-                    if planning.employee_id.identification_id == line['identification_id'] and \
+                    if planning.employee_id.registration_number == line['registration_number'] and \
                             i == planning.date_from.strftime('%b-%Y'):
                         sheet.write(row, o, planning.number_of_days or '', content_format)
                         duree.append(planning.number_of_days)

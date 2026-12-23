@@ -56,7 +56,7 @@
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td style="border:0; border-bottom:1px solid #000;"><div class="lbl">Matricule</div><div class="val ctr"><span t-out="dp['identification_id']"/></div></td>
+                                    <td style="border:0; border-bottom:1px solid #000;"><div class="lbl">Matricule</div><div class="val ctr"><span t-out="dp['registration_number']"/></div></td>
                                     <td style="border:0; border-bottom:1px solid #000; border-left:1px solid #000;"><div class="lbl">Ancienneté</div>
                                         <div class="val ctr">
                                             <t t-if="dp['slip_seniority_year'] > 0"><span t-out="dp['slip_seniority_year']"/> an(s) et </t>

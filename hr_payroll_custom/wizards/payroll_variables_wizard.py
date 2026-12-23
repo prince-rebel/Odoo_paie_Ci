@@ -53,13 +53,13 @@ class PayrollVariables(models.TransientModel):
                                     _("le code contenu dans le fichier est différent de celui de la règle que "
                                       "vous voulez importer. Merci de faire les corrections nécessaires"))
                             employee = self.env['hr.employee'].search([
-                                ('identification_id', '=', identification),
+                                ('registration_number', '=', identification),
                                 ('company_id', '=', run_id.company_id.id)], limit=1)
                             if employee:
                                 payslip = run_id.slip_ids.filtered(lambda s: s.employee_id == employee)
                                 if len(payslip) > 1:
                                     raise exceptions.ValidationError(
-                                        _(f"L'employé {employee.identification_id} / {employee.name} {employee.first_name or ''} "
+                                        _(f"L'employé {employee.registration_number} / {employee.name} {employee.first_name or ''} "
                                           f"possède plus d'un bulletin dans ce lot. Merci de les supprimer et de ne garder qu'un seul."))
                                 if payslip:
                                     if rec.type == 'input':

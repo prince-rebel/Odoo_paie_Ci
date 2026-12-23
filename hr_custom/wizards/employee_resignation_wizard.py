@@ -38,7 +38,7 @@ class EmployeeResignation(models.TransientModel):
         employee_list = self.env['hr.employee'].search([('departure_reason_id', 'in', motif_list),
                                                         check_start_date, check_end_date,
                                                         '|', ('active', '=', True), ('active', '=', False)],
-                                                       order="identification_id asc")
+                                                       order="registration_number asc")
         res = []
         if employee_list:
             for emp in employee_list:
@@ -64,7 +64,7 @@ class EmployeeResignation(models.TransientModel):
                 else:
                     cat = emp.salary_category_id.name if emp.salary_category_id else ''
                 val = {
-                    'matricule': emp.identification_id or '',
+                    'matricule': emp.registration_number or '',
                     'cat': cat or '',
                     'status': status or '',
                     'age': emp.age or '',
@@ -73,9 +73,9 @@ class EmployeeResignation(models.TransientModel):
                     'contract_type_id': contract_type_id or '',
                     'name': (str(emp.name) + ' ' + str(emp.first_name)) or '',
                     'job_id': emp.job_id.name if emp.job_id else '',
-                    'department_id': emp.department_id.description if emp.department_id else '',
-                    'service_id': emp.service_id.description if emp.service_id else '',
-                    'direction_id': emp.direction_id.description if emp.direction_id else '',
+                    'department_id': emp.department_id.note if emp.department_id else '',
+                    'service_id': emp.service_id.note if emp.service_id else '',
+                    'direction_id': emp.direction_id.note if emp.direction_id else '',
                     'hiring_date': emp.hiring_date.strftime("%d/%m/%Y") if emp.hiring_date else '',
                     'departure_date': emp.departure_date.strftime("%d/%m/%Y") if emp.departure_date else '',
                     'departure_reason': emp.departure_reason_id.name if emp.departure_reason_id else ''

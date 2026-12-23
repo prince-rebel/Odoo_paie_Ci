@@ -36,12 +36,12 @@ class WorkAccidentWizard(models.Model):
 
                 val = {
                     'reference': acc.name,
-                    'identification_id': acc.employee_id.identification_id,
+                    'registration_number': acc.employee_id.registration_number,
                     'name': str(acc.employee_id.name) + ' ' + str(acc.employee_id.first_name),
                     'job_id': acc.employee_id.job_id.name,
-                    'service_id': acc.employee_id.service_id.description or '',
-                    'department_id': acc.employee_id.department_id.description or '',
-                    'direction_id': acc.employee_id.direction_id.description or '',
+                    'service_id': acc.employee_id.service_id.note or '',
+                    'department_id': acc.employee_id.department_id.note or '',
+                    'direction_id': acc.employee_id.direction_id.note or '',
                     'gender': gender,
                     'age': acc.employee_id.age,
                     'birthday': acc.employee_id.birthday.strftime('%d/%m/%Y') if acc.employee_id.birthday else '',

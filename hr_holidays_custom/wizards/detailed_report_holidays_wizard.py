@@ -56,7 +56,7 @@ class HolidaysSummaryEmployeeDepartment(models.TransientModel):
                                                 ('request_date_from', '>=', self.date_from),
                                                 ('request_date_from', '<=', self.date_to),
                                                 ('state', '=', 'validate')]).sorted(
-            key=lambda r: r.employee_id.identification_id)
+            key=lambda r: r.employee_id.registration_number)
         res = []
         if holidays:
             for emp in holidays:
@@ -67,12 +67,12 @@ class HolidaysSummaryEmployeeDepartment(models.TransientModel):
                     if emp.employee_id.gender == 'female':
                         gender = 'F'
                 val = {
-                    'identification_id': emp.employee_id.identification_id or '',
+                    'registration_number': emp.employee_id.registration_number or '',
                     'name': str(emp.employee_id.name) + ' ' + str(emp.employee_id.first_name) or '',
                     'job_id': emp.employee_id.job_id.name or '',
-                    'service_id': emp.employee_id.service_id.description or '',
-                    'department_id': emp.employee_id.department_id.description or '',
-                    'direction_id': emp.employee_id.direction_id.description or '',
+                    'service_id': emp.employee_id.service_id.note or '',
+                    'department_id': emp.employee_id.department_id.note or '',
+                    'direction_id': emp.employee_id.direction_id.note or '',
                     'duree': emp.number_of_days or '',
                     'date_start': emp.request_date_from.strftime('%d/%m/%Y') if emp.request_date_from else '',
                     'date_return': emp.request_date_to.strftime('%d/%m/%Y') if emp.request_date_to else '',

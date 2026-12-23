@@ -54,7 +54,7 @@
                                 <tr t-foreach='o.employee_ids' t-as='line'>
                                     <t t-if="line.type == 'in'">
                                         <td style="border:1px solid;text-align:center;">
-                                            <span t-field="line.identification_id" style="font-family:DejaVu Serif;"/>
+                                            <span t-field="line.registration_number" style="font-family:DejaVu Serif;"/>
                                         </td>
                                         <td style="border:1px solid;text-align:center;">
                                             <span t-field="line.name" style="font-family:DejaVu Serif;"/>

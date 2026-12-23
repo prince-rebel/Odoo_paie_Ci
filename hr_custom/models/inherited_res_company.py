@@ -25,12 +25,16 @@ class ResCompany(models.Model):
     max_age_child_social = fields.Integer('Age maximal enfant (CMU, congés des mères)', default=20,
                                           help="20 ans, car la règle dit « moins de 21 ans ».")
     alert_trial_contract_expiry = fields.Integer(string="Alerte de fin de période d'essai (Jours)", default=0)
-    alert_contract_expiry_cadre = fields.Integer(string="Alerte de fin de contrat pour les cadres (Jours)", default=0)
-    alert_contract_expiry_non_cadre = fields.Integer(string="Alerte de fin de contrat pour les non cadres (Jours)",
-                                                     default=0)
     first_retirement_alert = fields.Integer(string="Première alerte depart retraite (Mois)", readonly=False)#first_alert_retraite
     second_retirement_alert = fields.Integer(string="Deuxième alerte depart retraite (Mois)", readonly=False)#second_alert_retraite
     retirement_age = fields.Integer("Age de départ à la retraite (ans)", default=60)
+
+    def write(self, vals):
+        res = super().write(vals)
+        if {'max_age_child', 'max_age_child_certificat'} & vals.keys():
+            self.env['hr.employee'].search([
+                ('company_id', 'in', self.ids), ('childrens_ids', '!=', False)])._update_children_in_charge()
+        return res
 
     def _get_hr_signatory(self, employee):
         """Titre et nom du signataire des courriers RH : le DRH, sauf pour son propre dossier."""

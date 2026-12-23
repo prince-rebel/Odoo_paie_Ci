@@ -62,7 +62,7 @@
                                             <br/>
                                         </b>
                                         <b>ADRESSE:
-                                            <span t-out="o.company_id.address" style="margin-left:20px"/>
+                                            <span t-out="o.company_id.street" style="margin-left:20px"/>
                                         </b>
                                     </p>
                                 </span>

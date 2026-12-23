@@ -55,7 +55,7 @@
                                             </t>
                                             <span t-field="o.name" style="font-family:DejaVu Serif;"/>
                                             <span t-field="o.first_name" style="font-family:DejaVu Serif;"/>,
-                                            Matricule:<span t-field="o.identification_id"
+                                            Matricule:<span t-field="o.registration_number"
                                                             style="font-family:DejaVu Serif;"/>,
                                         </strong>
                                     </p>
@@ -95,7 +95,7 @@
                                         exerce présentement
                                         <t t-if="o.direction_id">
                                             à la
-                                            <span t-out="o.direction_id.description or o.direction_id.name"
+                                            <span t-out="o.direction_id.note or o.direction_id.name"
                                                   style="font-family:DejaVu Serif;"/>
                                         </t>
 

@@ -100,14 +100,14 @@ class PayBook(models.TransientModel):
 
             # 2- pour chaque employé récupérer les valeurs pour chacunes des rubriques
             employee_rec = self.env['hr.employee'].with_context(active_test=False).search(
-                [('id', 'in', ids_emp)], order='identification_id')
+                [('id', 'in', ids_emp)], order='registration_number')
             cpt = 1
             for emp in employee_rec:
                 res_line = []
                 for sr in salary_rules_rec:
                     res_line.append(self.get_payslip_line_data(emp.id, sr.code, date_from, date_to, id_company))
                 vals_line = {
-                    'matricule': emp.identification_id,
+                    'matricule': emp.registration_number,
                     'name': (emp.name or '') + ' ' + (emp.first_name or ''),
                     'data': res_line
                 }

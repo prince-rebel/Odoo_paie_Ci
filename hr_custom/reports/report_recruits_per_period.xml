@@ -76,7 +76,7 @@
                                     </td>
 
                                     <td>
-                                        <t t-out="o['identification_id']" style="font-family:DejaVu Serif;"/>
+                                        <t t-out="o['registration_number']" style="font-family:DejaVu Serif;"/>
                                     </td>
                                     <td>
                                         <t t-out="o['cat']" style="font-family:DejaVu Serif;"/>

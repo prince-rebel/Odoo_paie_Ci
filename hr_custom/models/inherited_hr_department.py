@@ -6,4 +6,4 @@ class HrDepartment(models.Model):
     _inherit = 'hr.department'
 
     type = fields.Selection(Type_department, "Type")
-    description = fields.Char('Description')
+

@@ -2,7 +2,8 @@
 
 from odoo import fields, models, api
 from dateutil.relativedelta import relativedelta
-from . import emergency_contacts
+
+Type_gender = [('male', 'Masculin'), ('female', 'Féminin'), ('other', 'Autre')]
 
 
 class EmployeeChildren(models.Model):
@@ -30,9 +31,28 @@ class EmployeeChildren(models.Model):
     num_cmu = fields.Char("N° CMU")
     employee_id = fields.Many2one('hr.employee', 'Employé')
     age = fields.Integer('Âge', compute="_get_age_child")
-    gender = fields.Selection(emergency_contacts.Type_gender, "Sexe")
+    gender = fields.Selection(Type_gender, "Sexe")
     study_certificate = fields.Boolean('Certificat de fréquentation', default=False,
                                        help="Cocher le bouton si vous avez reçu un certificat de fréquentation pour "
                                             "cet enfant, ensuite ajouter le document numérique dans les documents")
     disabled = fields.Boolean('Enfant infirme', help="Compté à charge quel que soit son âge, pour une part entière.")
     active = fields.Boolean('Actif', default=True)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        children = super().create(vals_list)
+        children.employee_id._update_children_in_charge()
+        return children
+
+    def write(self, vals):
+        employees = self.employee_id
+        res = super().write(vals)
+        if {'employee_id', 'active', 'date_of_birth', 'study_certificate', 'disabled'} & vals.keys():
+            (employees | self.employee_id)._update_children_in_charge()
+        return res
+
+    def unlink(self):
+        employees = self.employee_id
+        res = super().unlink()
+        employees._update_children_in_charge()
+        return res

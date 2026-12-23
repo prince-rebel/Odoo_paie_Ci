@@ -15,7 +15,7 @@
                                 <t t-if="o.gender == 'male'">Monsieur</t>
                                 <t t-elif="o.gender == 'female'">Madame</t>
                                 <strong><span t-out="o.name"/> <span t-out="o.first_name"/></strong><t
-                                    t-if="o.identification_id">, matricule <span t-out="o.identification_id"/></t><t
+                                    t-if="o.registration_number">, matricule <span t-out="o.registration_number"/></t><t
                                     t-if="o.identification_cnps">, numéro CNPS <span t-out="o.identification_cnps"/></t>,
                                 a fait partie de notre personnel du
                                 <strong t-out="period['start'].strftime('%d/%m/%Y')"/> au

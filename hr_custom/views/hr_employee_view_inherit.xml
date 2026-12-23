@@ -12,8 +12,6 @@
                 <xpath expr="//div[@name='button_box']" position="inside">
                     <button name="%(hr_family_child_act_window)d" type="action"
                             class="oe_stat_button" icon="family_history" string="Enfants"/>
-                    <button name="%(hr_family_contact_act_window)d" type="action"
-                            class="oe_stat_button" icon="emergency" string="Urgences"/>
                     <button name="button_mission_pro" type="object"
                             class="oe_stat_button" icon="travel" string="Missions"/>
                     <button name="button_work_accident" type="object"
@@ -21,20 +19,13 @@
                 </xpath>
 
                 <!-- En-tête : le matricule sous le nom -->
-                <xpath expr="//field[@name='identification_id']" position="attributes">
-                    <attribute name="required">1</attribute>
-                    <attribute name="string">Matricule</attribute>
-                    <attribute name="placeholder">Matricule</attribute>
-                </xpath>
                 <xpath expr="//div[@name='employee_photo_and_info']//h1" position="after">
-                    <label for="identification_id" string="Matricule" class="d-md-none"/>
+                    <label for="registration_number" string="Matricule" class="d-md-none"/>
                     <div class="d-flex align-items-baseline w-md-50 gap-2" name="matricule">
                         <i class="oi d-none d-md-inline-flex" data-icon="badge" title="Matricule"/>
+                        <field name="registration_number" string="Matricule" placeholder="Matricule" required="1"/>
                     </div>
                 </xpath>
-                <div name="matricule" position="inside">
-                    <field name="identification_id" position="move"/>
-                </div>
 
                 <!-- Onglet Travail : affectation, puis classement et paiement -->
                 <field name="department_id" position="before">
@@ -81,6 +72,11 @@
                     </group>
                 </group>
 
+                <!-- Le RIB complet est long : l'indication de vérification passe à la ligne -->
+                <xpath expr="//div[@invisible='has_multiple_bank_accounts']" position="attributes">
+                    <attribute name="class" add="flex-wrap" separator=" "/>
+                </xpath>
+
                 <!-- Onglet Personnel : identité -->
                 <xpath expr="//group[@name='hr_birth_group']/field[@name='birthday']" position="attributes">
                     <attribute name="string">Date de naissance</attribute>
@@ -91,9 +87,9 @@
                 <xpath expr="//group[@name='citizenship']" position="attributes">
                     <attribute name="string">Nationalité et pièces d'identité</attribute>
                 </xpath>
-                <xpath expr="//group[@name='citizenship']/field[@name='country_id']" position="after">
-                    <field name="piece_identite_id"/>
-                    <field name="num_piece"/>
+                <xpath expr="//group[@name='citizenship']/field[@name='identification_id']" position="attributes">
+                    <attribute name="string">N° de pièce d'identité</attribute>
+                    <attribute name="placeholder">CNI, attestation ou carte de séjour</attribute>
                 </xpath>
 
                 <!-- Onglet Personnel : famille -->
@@ -102,24 +98,17 @@
                 </xpath>
                 <field name="spouse_complete_name" position="replace">
                     <field name="conjoint_name"
-                        invisible="marital != 'married'"
-                        required="marital == 'married'"/>
+                        invisible="marital != 'married'"/>
                     <field name="conjoint_first_name"
-                        invisible="marital != 'married'"
-                        required="marital == 'married'"/>
+                        invisible="marital != 'married'"/>
                     <field name="gender_conjoint"
-                        invisible="marital != 'married'"
-                        required="marital == 'married'"/>
+                        invisible="marital != 'married'"/>
                 </field>
                 <xpath expr="//field[@name='spouse_birthdate']" position="attributes">
                     <attribute name="string">Date de naissance conjoint(e)</attribute>
-                    <attribute name="required">marital == 'married'</attribute>
                     <attribute name="invisible">marital != 'married'</attribute>
                 </xpath>
                 <field name="spouse_birthdate" position="after">
-                    <field name="birthplace" string="Lieu de naissance conjoint(e)"
-                        invisible="marital != 'married'"
-                        required="marital == 'married'"/>
                     <field name="num_cmu_conjoint"
                         invisible="marital != 'married'"/>
                     <field name="spouse_employed" invisible="marital != 'married'"/>
@@ -157,10 +146,9 @@
                 </group>
                 <field name="certificate" position="replace">
                     <field name="level_of_study_id"/>
-                    <field name="diplome_id"/>
                 </field>
-                <field name="study_field" position="replace">
-                    <field name="study_area_id"/>
+                <field name="study_field" position="attributes">
+                    <attribute name="string">Domaine d'étude</attribute>
                 </field>
 
                 <!-- Visites médicales et sanctions réunies dans un seul onglet -->

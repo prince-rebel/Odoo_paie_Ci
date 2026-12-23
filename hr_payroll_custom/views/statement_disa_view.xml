@@ -29,7 +29,7 @@
                             <page string="Employés">
                                 <field name="disa_line_ids">
                                     <list>
-                                        <field name="identification_id"/>
+                                        <field name="registration_number"/>
                                         <field name="employee_id"/>
                                         <field name="birthday"/>
                                         <field name="hiring_date"/>

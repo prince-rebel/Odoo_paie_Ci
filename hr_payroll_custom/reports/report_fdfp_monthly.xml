@@ -57,7 +57,7 @@
                                         </td>
                                         <td style="border:none;font-size:12px">
                                             <b>No de COMPTE :
-                                                <span t-out="o.company_id.account_number"/>
+                                                <span t-out="o.company_id.account_number or o.company_id.vat"/>
                                             </b>
                                         </td>
                                     </tr>
@@ -106,7 +106,7 @@
                                                     </td>
                                                     <td width="180px" style="border:none;">
                                                         <b>
-                                                            <span t-out="o.company_id.address"/>
+                                                            <span t-out="o.company_id.street"/>
                                                         </b>
                                                     </td>
                                                     <td style="border:none;">

@@ -1,10 +1,6 @@
 id,name,model_id,group_id/id,operation,domain
 access_employee_children_user,hr_custom.employee_children.user,hr_custom.employee_children,hr.group_hr_user,crud,
-access_emergency_contacts_user,hr_custom.emergency_contacts.user,hr_custom.emergency_contacts,hr.group_hr_user,crud,
-access_identity_card_user,hr_custom.identity_card.user,hr_custom.identity_card,hr.group_hr_user,crud,
 access_employee_degree_user,hr_custom.employee_degree.user,hr_custom.employee_degree,hr.group_hr_user,crud,
-access_study_area_user,hr_custom.study_area.user,hr_custom.study_area,hr.group_hr_user,crud,
-access_diploma_user,hr_custom.diploma.user,hr_custom.diploma,hr.group_hr_user,crud,
 access_salary_category_user,hr_custom.salary_category.user,hr_custom.salary_category,hr.group_hr_user,crud,
 access_activity_area_user,hr_custom.activity_area.user,hr_custom.activity_area,hr.group_hr_user,crud,
 access_convention_user,hr_custom.convention.user,hr_custom.convention,hr.group_hr_user,crud,

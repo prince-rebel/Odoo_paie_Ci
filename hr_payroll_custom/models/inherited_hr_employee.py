@@ -89,16 +89,6 @@ class HrEmployee(models.Model):
         return amount
 
 
-class HrEmployeeCategory(models.Model):
-    _name = 'hr_payroll_custom.employee_category'
-    _description = "Gestion des cetegories d'employee"
-    _order = 'sequence'
-
-    name = fields.Char('Désignation')
-    code = fields.Char('Code', size=2)
-    sequence = fields.Integer('Séquence')
-    description = fields.Text('Description')
-
 class HrDepartureReason(models.Model):
     _inherit = 'hr.departure.reason'
 

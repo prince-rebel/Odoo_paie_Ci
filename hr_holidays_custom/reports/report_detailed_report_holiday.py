@@ -21,7 +21,7 @@ class DetailedReportHolidays(models.AbstractModel):
 ]
 
     cols = [
-        'identification_id', 'name', 'gender', 'job_id', 'service_id', 'department_id', 'direction_id',
+        'registration_number', 'name', 'gender', 'job_id', 'service_id', 'department_id', 'direction_id',
          'holiday_status_id', 'date_start', 'date_return', 'duree'
     ]
 

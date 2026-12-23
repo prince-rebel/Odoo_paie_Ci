@@ -14,7 +14,7 @@
                     <span t-out="employee.name"/> <span t-out="employee.first_name"/>
                 </strong>
                 <br/>
-                <t t-if="employee.identification_id">Matricule : <span t-out="employee.identification_id"/><br/></t>
+                <t t-if="employee.registration_number">Matricule : <span t-out="employee.registration_number"/><br/></t>
                 <t t-if="employee.job_id">Poste : <span t-out="employee.job_id.name"/></t>
             </div>
         </template>

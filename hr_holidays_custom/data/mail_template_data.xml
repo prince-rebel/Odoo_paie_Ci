@@ -2,10 +2,10 @@
 <odoo>
     <data>
         <record id="email_template_real_planning" model="mail.template">
-            <field name="name">Template planning réel de congé {{object.employee_id.identification_id or''}}</field>
+            <field name="name">Template planning réel de congé {{object.employee_id.registration_number or''}}</field>
             <field name="email_from">{{object.employee_id.company_id.email or ''}}</field>
             <field name="email_to">{{object.employee_id.work_email or ''}}</field>
-            <field name="subject">Planning réel de congé annuel {{object.employee_id.identification_id or''}}</field>
+            <field name="subject">Planning réel de congé annuel {{object.employee_id.registration_number or''}}</field>
             <field name="model_id" ref="hr_holidays_custom.model_hr_holidays_custom_planning_holidays"/>
             <field name="auto_delete" eval="True"/>
             <field name="body_html" type="html">
@@ -28,7 +28,7 @@
         </record>
 
         <record id="email_template_validate_real_planning" model="mail.template">
-            <field name="name">Planning réel de congé {{object.employee_id.identification_id or''}}</field>
+            <field name="name">Planning réel de congé {{object.employee_id.registration_number or''}}</field>
             <field name="email_from">{{object.employee_id.company_id.email or''}}</field>
             <field name="email_to">{{object.employee_id.company_id.hr_manager_id.work_email or ''}};
                 {{object.employee_id.company_id.hr_assistant_id.work_email or ''}}
@@ -45,7 +45,7 @@
                     </b>
                     Matricule:
                     <b>
-                        <t t-out="object.employee_id.identification_id"/>
+                        <t t-out="object.employee_id.registration_number"/>
                     </b>
                     est à votre niveau de validation. Vous pouvez vous connecter à la plateforme pour l'analyser et
                     apporter votre appréciation.

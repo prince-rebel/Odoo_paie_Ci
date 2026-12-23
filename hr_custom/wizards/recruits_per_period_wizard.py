@@ -45,14 +45,14 @@ class RecruitsPerPeriod(models.TransientModel):
                     employee_status = 'CADRE SUPERIEUR'
 
                 val = {
-                    'identification_id': emp.identification_id,
+                    'registration_number': emp.registration_number,
                     'cat': emp.salary_category_id.name or '',
                     'status': employee_status,
                     'name': str(emp.name) + ' ' + str(emp.first_name),
                     'job_id': emp.job_id.name,
-                    'service_id': emp.service_id.description or '',
-                    'department_id': emp.department_id.description or '',
-                    'direction_id': emp.direction_id.description or '',
+                    'service_id': emp.service_id.note or '',
+                    'department_id': emp.department_id.note or '',
+                    'direction_id': emp.direction_id.note or '',
                     'gender': gender,
                     'age': emp.age,
                     'hiring_date': emp.hiring_date.strftime('%d/%m/%Y') if emp.hiring_date else '',

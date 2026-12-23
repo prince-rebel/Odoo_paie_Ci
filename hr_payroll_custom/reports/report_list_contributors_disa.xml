@@ -80,7 +80,7 @@
                                     <t t-foreach="o.disa_line_ids" t-as="line">
                                         <tr>
                                             <td style="border:1px solid black;text-align:center">
-                                                <span t-out="line.identification_id"/>
+                                                <span t-out="line.registration_number"/>
                                             </td>
                                             <td style="border:1px solid black;text-align:left;">
                                                 <span t-out="line.employee_id.name "/>

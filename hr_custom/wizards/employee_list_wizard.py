@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 from odoo import api, fields, models, tools, _
 from odoo.exceptions import ValidationError
-from ..models import emergency_contacts
+from ..models.employee_children import Type_gender
 import datetime
 import babel
 
@@ -11,7 +11,7 @@ class EmployeeListWizard(models.TransientModel):
 
     direction_ids = fields.Many2many('hr.department','employee_list_wizard_direction_rel', string='Directions', domain=[('type', '=', 'direction')])
     department_ids = fields.Many2many('hr.department', 'employee_list_wizard_department_rel', string='Départements', domain=[('type', '=', 'department')])
-    gender = fields.Selection(emergency_contacts.Type_gender, string='Genre')
+    gender = fields.Selection(Type_gender, string='Genre')
     employee_type_ids = fields.Many2many('hr.employee.type', string='Type de contrat')
 
     def generate_data(self):
@@ -33,7 +33,7 @@ class EmployeeListWizard(models.TransientModel):
             gend = (1, '=', 1)
         else:
             gend = ('gender', '=', self.gender)
-        employees = self.env['hr.employee'].search([dir, dep, gend, ('active', '=', True)], order="identification_id asc")
+        employees = self.env['hr.employee'].search([dir, dep, gend, ('active', '=', True)], order="registration_number asc")
 
         res = []
         if employees:
@@ -55,12 +55,12 @@ class EmployeeListWizard(models.TransientModel):
                 else:
                     gender = 'Autre'
                 val = {
-                    'identification_id': employee.identification_id,
+                    'registration_number': employee.registration_number,
                     'name': str(employee.name) + ' ' + str(employee.first_name),
                     'job_id': employee.job_id.name if employee.job_id else '',
-                    'service_id': employee.service_id.description if employee.service_id else '',
-                    'department_id': employee.department_id.description if employee.department_id else '',
-                    'direction_id': employee.direction_id.description if employee.direction_id else '',
+                    'service_id': employee.service_id.note if employee.service_id else '',
+                    'department_id': employee.department_id.note if employee.department_id else '',
+                    'direction_id': employee.direction_id.note if employee.direction_id else '',
                     'gender': gender,
                     'status': status,
                     'salary_category': employee.salary_category_id.name if employee.salary_category_id else '',

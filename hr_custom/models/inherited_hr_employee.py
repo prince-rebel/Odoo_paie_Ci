@@ -4,7 +4,7 @@ from odoo import fields, models, api, _
 from odoo.exceptions import ValidationError
 from dateutil.relativedelta import relativedelta
 from datetime import datetime
-from . import emergency_contacts
+from .employee_children import Type_gender
 import logging
 
 _logger = logging.getLogger(__name__)
@@ -20,13 +20,6 @@ Type_employee_status = [('cadre', 'Cadre'), ('non_cadre', 'Non cadre'), ('csup',
 
 class HrEmployee(models.Model):
     _inherit = 'hr.employee'
-    address_home_id = fields.Many2one('res.partner', string='Home Address', help="Employee's home address")
-    
-    @api.onchange('address_id')
-    def _onchange_address_home_id(self):
-        if self.address_id:
-            self.address_home_id = self.address_id
-
 
     def button_mission_pro(self):
         active_id = self.id
@@ -51,7 +44,6 @@ class HrEmployee(models.Model):
             'domain':[('employee_id','=',active_id)],
             'view_mode': 'list,form',
         }
-    @api.depends('marital', 'children')
     @api.depends('marital', 'children', 'disabled_children', 'extra_half_part')
     def _get_part_igr(self):
         """Nombre de parts pour la réduction d'ITS (CGI art. 120, ordonnance n° 2023-719 du 13/09/2023).
@@ -151,21 +143,13 @@ class HrEmployee(models.Model):
              "d'au moins 40 %.")
     spouse_employed = fields.Boolean("Conjoint(e) avec emploi",
                                      help="Un conjoint qui travaille cotise lui-même à la CMU : il n'est pas compté ici.")
-    hiring_date = fields.Date("Date d'embauche", tracking=True)
+    hiring_date = fields.Date("Date d'embauche", compute='_compute_hiring_date', store=True, readonly=False,
+                              tracking=True, help="Reprise du premier contrat si elle n'est pas saisie. À corriger si "
+                                                  "l'ancienneté remonte plus loin.")
     seniority_employee = fields.Integer("Anciennété", compute="_get_seniority")
-    age = fields.Integer('Âge employé', compute='_get_age_employee')
     total_children = fields.Integer('Nombre enfant total', compute='_compute_children',
                                     store=True, readonly=False)
     childrens_ids = fields.One2many('hr_custom.employee_children', 'employee_id', 'Enfants')
-    diplome_id = fields.Many2one('hr_custom.diploma', 'Diplôme', help="Renseigner le diplôme le plus élévé")
-    study_area_id = fields.Many2one('hr_custom.study_area', 'Domaine', help="Renseigner le domaine d'étude")
-    children = fields.Integer(compute="_compute_children", store=True, readonly=False, tracking=True)
-    salary_category_id = fields.Many2one('hr_custom.salary_category', 'Catégorie salariale',
-                                         help="Catégorie salariale de l'employé")
-    piece_identite_id = fields.Many2one("hr_custom.identity_card", "Pièce d'identité")
-    num_piece = fields.Char("Numéro de la pièce",
-                            help="Renseignez le numéro de la pièce que vous avez sélectionné plus haut")
-    emergency_contacts_ids = fields.One2many('hr_custom.emergency_contacts', 'employee_id', 'Personnes à contacter')
     level_of_study_id = fields.Many2one('hr_custom.employee_degree', "Niveau d'étude")
     direction_id = fields.Many2one('hr.department', 'Direction', domain="[('type', '=', 'direction')]")
     service_id = fields.Many2one('hr.department', 'Service', domain="[('type', '=', 'service')]")
@@ -176,9 +160,12 @@ class HrEmployee(models.Model):
     employee_status = fields.Selection(Type_employee_status, string="Statut", tracking=True,
                                        help="Le statut de l'employé. Il permet de distinguer les cadres supérieurs, "
                                             "des cadres et des non-cadre et les ")
-    first_retirement_notification_date = fields.Date("Date première alerte retraite")#date_first_alerte_retraite
-    second_retirement_notification_date = fields.Date("Date seconde alerte retraite")#date_second_alerte_retraite
-    estimated_date_retirement = fields.Date("Date prévisionnelle départ retraite")
+    first_retirement_notification_date = fields.Date("Date première alerte retraite",
+                                                     compute='_compute_retirement_dates', store=True)
+    second_retirement_notification_date = fields.Date("Date seconde alerte retraite",
+                                                      compute='_compute_retirement_dates', store=True)
+    estimated_date_retirement = fields.Date("Date prévisionnelle départ retraite",
+                                            compute='_compute_retirement_dates', store=True)
     medical_visit_ids = fields.One2many('hr_custom.medical_visit', 'employee_id', 'Visites médicales',
                                         help="Les visites médicales de l'employé")
     professional_sanctions_ids = fields.One2many('hr_custom.professional_sanctions', 'employee_id', string='Sanctions',
@@ -189,8 +176,7 @@ class HrEmployee(models.Model):
     # SPOUSE'S INFORMATIONS
     conjoint_name = fields.Char(string="Nom conjoint(e)", groups="hr.group_hr_user", tracking=True)
     conjoint_first_name = fields.Char(string="Prénoms conjoint(e)", groups="hr.group_hr_user", tracking=True)
-    gender_conjoint = fields.Selection(emergency_contacts.Type_gender, "Sexe conjoint(e)", groups="hr.group_hr_user", tracking=True)
-    birthplace = fields.Char("Lieu de naissance", groups="hr.group_hr_user", tracking=True)
+    gender_conjoint = fields.Selection(Type_gender, "Sexe conjoint(e)", groups="hr.group_hr_user", tracking=True)
     num_cmu_conjoint = fields.Char('N° CMU conjoint', tracking=True)
 
     def _get_employment_dates(self):
@@ -218,81 +204,55 @@ class HrEmployee(models.Model):
             jobs.append({'name': name, 'start': version_start, 'end': end})
         return [job for job in jobs if job['start'] <= job['end']]
 
+    def _get_children_in_charge(self):
+        """Enfants comptés pour l'ITS : mineurs, étudiants avec certificat de fréquentation, ou infirmes."""
+        self.ensure_one()
+        company = self.company_id
+        return self.childrens_ids.filtered(lambda c: c.active and (
+            c.disabled or c.age <= company.max_age_child
+            or (c.study_certificate and c.age <= company.max_age_child_certificat)))
+
     @api.depends("childrens_ids", "childrens_ids.active", "childrens_ids.date_of_birth",
                  "childrens_ids.study_certificate", "childrens_ids.disabled", "company_id.max_age_child",
                  "company_id.max_age_child_certificat")
     def _compute_children(self):
-        """
-            Function to determine the number of children taken into account in the calculation of certain premiums.
-            The fields are stored and editable: a value typed by the user is kept, and it is recalculated
-            only when the list of children (or the age limits of the company) changes.
-        :return:
-        """
+        """Enfants de la liste : total et infirmes à charge. Une valeur saisie est gardée tant que la liste
+        (ou les âges limites de la société) ne change pas."""
         for emp in self:
             emp.total_children = len(emp.childrens_ids)
-            in_charge = emp.childrens_ids.filtered(lambda c: c.active and (
-                c.disabled or c.age <= emp.company_id.max_age_child
-                or (c.study_certificate and c.age <= emp.company_id.max_age_child_certificat)))
-            emp.children = len(in_charge)
-            emp.disabled_children = len(in_charge.filtered('disabled'))
+            emp.disabled_children = len(emp._get_children_in_charge().filtered('disabled'))
 
-    @api.constrains('identification_id', 'company_id')
-    def _check_unique_name(self):
-        """
-        This function checks the uniqueness of the employee identification number within the company
-        :return:
-        """
-        for rec in self.filtered('identification_id'):
-            count_identification_id = self.search_count([
-                ('identification_id', '=', rec.identification_id),
-                ('company_id', '=', rec.company_id.id),
-                ('id', '!=', rec.id),
-            ])
-            if count_identification_id > 0:
-                raise ValidationError(
-                    _("Ce matricule est déjà utilisé par un autre employé. S'il s'agit du même employé, veuillez le "
-                      "rechercher et actualiser les données nécessaires. Dans le cas contraire, attribuez un matricule "
-                      "différent de ceux existant."))
+    def _update_children_in_charge(self):
+        """Reporte le nombre d'enfants à charge dans le champ d'Odoo (dossier en cours de l'employé).
 
-    @api.depends('birthday')
-    def _get_age_employee(self):
-        # En Odoo 19, les champs Date retournent directement des objets date
-        this_date = fields.Date.today()
+        Écrit seulement quand la liste des enfants ou les âges limites changent : les anciens dossiers
+        et le nombre saisi sans liste sont gardés.
+        """
         for emp in self:
-            if not emp.birthday:
-                emp.age = 0
-                continue
-            tmp = relativedelta(this_date, emp.birthday)
-            emp.age = tmp.years
-            emp.determine_date_retirement()
+            in_charge = len(emp._get_children_in_charge())
+            if emp.children != in_charge:
+                emp.children = in_charge
 
-    def determine_date_retirement(self, employees=False):
-        """
-        Cette fonction permet de déterminer les dates de notifications pour le départ à la retraite d'un employé ou du
-        liste d'employés
-        :param employees: Liste des employés
-        :return: True
-        """
-        employees = employees if employees else self
-        for rec in employees:
-            if rec.company_id and rec.birthday:
-                # En Odoo 19, birthday est déjà un objet date
-                date_retirement = rec.birthday + relativedelta(years=rec.company_id.retirement_age)
-                first_date = date_retirement + relativedelta(months=-rec.company_id.first_retirement_alert)
-                second_date = date_retirement + relativedelta(months=-rec.company_id.second_retirement_alert)
-                rec.first_retirement_notification_date = first_date
-                rec.second_retirement_notification_date = second_date
-                rec.estimated_date_retirement = date_retirement
-        return True
+    @api.depends('first_contract_date')
+    def _compute_hiring_date(self):
+        for emp in self:
+            start = emp.first_contract_date
+            # une embauche ne peut pas suivre le premier contrat : la date du contrat a été corrigée
+            if start and (not emp.hiring_date or start < emp.hiring_date):
+                emp.hiring_date = start
 
-    def cron_determine_date_retirement_all_employee(self): #determine_date_retirement_all_employee
-        """
-        Cette actions planifiées permet de détermniner les dates de départ à la retraite de l'ensemble des employés
-        :return: Null
-        """
-        all_employee = self.env['hr.employee'].search([])
-        self.determine_date_retirement(all_employee)
-
+    @api.depends('birthday', 'company_id.retirement_age', 'company_id.first_retirement_alert',
+                 'company_id.second_retirement_alert')
+    def _compute_retirement_dates(self):
+        """Date de départ à la retraite et dates des deux alertes qui la précèdent."""
+        for emp in self:
+            company = emp.company_id
+            retirement = emp.birthday + relativedelta(years=company.retirement_age) if emp.birthday else False
+            emp.estimated_date_retirement = retirement
+            emp.first_retirement_notification_date = retirement and retirement - relativedelta(
+                months=company.first_retirement_alert)
+            emp.second_retirement_notification_date = retirement and retirement - relativedelta(
+                months=company.second_retirement_alert)
 
     def cron_send_mail_retirement(self):
         """

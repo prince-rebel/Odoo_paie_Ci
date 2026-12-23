@@ -29,37 +29,17 @@ class HrVersion(models.Model):
             email_template = self.env['mail.template'].browse(email_template_id)
             email_template.send_mail(version.id, force_send=True)
 
-    def cron_end_contract_notification(self):
+    def cron_end_trial_notification(self):
         """
-        Vérifie les dates de fin de contrat et de fin de période d'essai
-        et envoie des emails de notification aux responsables.
-        Chaque société utilise ses propres délais d'alerte.
+        Avertit les responsables des fins de période d'essai, selon le délai de chaque société.
+        La fin de contrat est suivie par Odoo (« Contract Expiry Notice Period » dans les paramètres).
         """
         today = fields.Date.context_today(self)
-        trial_template_id = self.env.ref('hr_custom.template_end_trial_period').id
-        contract_template_id = self.env.ref('hr_custom.template_end_contract').id
-
-        def expiring(company, field_name, delay):
-            # is_current et is_in_contract sont calculés sans être stockés : ils ne peuvent pas servir de domaine
-            return self.env['hr.version'].search([
+        template_id = self.env.ref('hr_custom.template_end_trial_period').id
+        for company in self.env['res.company'].search([]):
+            trial = self.env['hr.version'].search([
                 ('company_id', '=', company.id),
                 ('employee_id', '!=', False),
-                (field_name, '=', today + relativedelta(days=delay)),
-            ])
-
-        for company in self.env['res.company'].search([]):
-            # Dossiers dont la période d'essai arrive à échéance
-            trial = expiring(company, 'trial_date_end', company.alert_trial_contract_expiry)
-            trial = trial.filtered('is_current')
-            # Dossiers des cadres et des non-cadres arrivant à expiration
-            executives = expiring(company, 'contract_date_end', company.alert_contract_expiry_cadre)
-            executives = executives.filtered(
-                lambda v: v.is_in_contract and v.employee_id.employee_status in ('cadre', 'csup'))
-            others = expiring(company, 'contract_date_end', company.alert_contract_expiry_non_cadre)
-            others = others.filtered(
-                lambda v: v.is_in_contract and v.employee_id.employee_status not in ('cadre', 'csup'))
-
-            if trial:
-                self.send_alert_contract(trial_template_id, trial)
-            if executives or others:
-                self.send_alert_contract(contract_template_id, executives | others)
+                ('trial_date_end', '=', today + relativedelta(days=company.alert_trial_contract_expiry)),
+            ]).filtered('is_current')  # calculé sans être stocké : ne peut pas servir de domaine
+            self.send_alert_contract(template_id, trial)
