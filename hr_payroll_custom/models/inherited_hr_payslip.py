@@ -399,7 +399,7 @@ class HrPayslip(models.Model):
                 if line.code == 'ITS':
                     # ITS_P (seq 702) est calculé après BRUT (seq 300), accessible via get_amount_rubrique
                     its_p = rec.get_amount_rubrique('ITS_P')
-                    rate_employer = '1,20' if its_p else ''
+                    rate_employer = rec.getTauxByCode('ITS_P') if its_p else ''
                     total_employer = '{0:,.0f}'.format(round(its_p)).replace(',', ' ') if its_p else ''
                 elif line.code == 'CNPS':
                     rate_employer = rec.getTauxByCode('CNPS_P')

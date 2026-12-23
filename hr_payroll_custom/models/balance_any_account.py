@@ -50,8 +50,18 @@ class PayrollBalanceAnyAccount(models.Model):
     notice_given = fields.Integer("Préavis effectué", compute='compute_estimated_departure_date',
                                   help="Préavis effectué en fonction de la date de dépôt de la lettre de démission "
                                        "et de la date de sortie effective.")
+    notice_category = fields.Selection(
+        [('hourly', "Catégories 1 à 5, payé à l'heure, au jour ou à la quinzaine"),
+         ('monthly', 'Catégories 1 à 5, payé au mois'), ('higher', 'Catégorie 6 et au-delà')],
+        'Catégorie pour le préavis', compute='_compute_notice_category', store=True, readonly=False,
+        help="Proposée d'après le type et le statut de l'employé. À corriger si besoin.")
+    notice_disability = fields.Boolean("Incapacité de plus de 40 %",
+                                       help="Double le préavis au-delà de 6 mois d'ancienneté.")
+    notice_due = fields.Integer("Préavis dû (jours)", compute='_compute_notice_due', store=True, readonly=False,
+                                help="Durée légale (décret n° 2026-198 du 15 avril 2026), un mois comptant 30 jours. "
+                                     "À corriger si la convention ou le contrat prévoit plus.")
     notice_not_given = fields.Integer("Préavis non effectué", compute='compute_estimated_departure_date',
-                                      help="Différence entre 60 et le préavis effectué.Il permet de savoir"
+                                      help="Différence entre le préavis dû et le préavis effectué. Il permet de savoir"
                                            " si l'employé doit rembourser à l'entreprise.")
     total_indemnity = fields.Integer('Total indemnité', default=0, compute='get_indemnity',
                                      help="Le cumul des indemnités")
@@ -212,10 +222,10 @@ class PayrollBalanceAnyAccount(models.Model):
                         pass
                     if rec.employee_id.gender == 'female':
                         if rec.employee_id.age < 21:
-                            acquired_leave += 2 * rec.employee_id.children
+                            acquired_leave += 2 * rec.employee_id.social_children
                         else:
-                            if rec.employee_id.children >= 4:
-                                acquired_leave += 2 * (rec.employee_id.children - 3)
+                            if rec.employee_id.social_children >= 4:
+                                acquired_leave += 2 * (rec.employee_id.social_children - 3)
                     calendar_days_off = round(round(acquired_leave) + round(acquired_leave) / 6)
                     payslips = rec.env['hr.payslip'].search(
                         [('employee_id', '=', rec.employee_id.id), ('state', 'in', ('validated', 'paid')),
@@ -319,14 +329,14 @@ class PayrollBalanceAnyAccount(models.Model):
                     bonus_transport = rec.company_id.bonus_transport
                     notice_paid = rec.notice_given / 3
                     if rec.job_search_time:
-                        notice_paid = 30
+                        notice_paid = rec.notice_due / 3
                     if not rec.motif_fin_contract_id.indemnity:
                         vals_recap = {
                             'balance_any_account_id': rec.id,
                             'rule_id': rec.get_id_by_code('PREA'),
                             'name': "Temps de recherche d'emploi / préavis effectués (" + str(
                                 int(notice_paid)) + " jours)",
-                            'amount': round(((rec.notice_given / 3) if not rec.job_search_time else 30) * (
+                            'amount': round(notice_paid * (
                                     (rec.sum_salary_elements - bonus_transport) / 30))
                         }
                         gross_salary_leave += vals_recap['amount']
@@ -634,25 +644,57 @@ class PayrollBalanceAnyAccount(models.Model):
             else:
                 raise ValidationError(_("Vous devez choisir un employé avant l'exécution de cette action."))
 
-    @api.depends('deposit_date', 'end_date')
+    @api.depends('employee_id')
+    def _compute_notice_category(self):
+        for rec in self:
+            if rec.employee_id.employee_status in ('cadre', 'csup'):
+                rec.notice_category = 'higher'
+            elif rec.employee_id.type in ('h', 'j'):
+                rec.notice_category = 'hourly'
+            else:
+                rec.notice_category = 'monthly'
+
+    @api.depends('notice_category', 'notice_disability', 'hiring_date', 'deposit_date', 'end_date')
+    def _compute_notice_due(self):
+        """Durée du préavis selon la catégorie et l'ancienneté au dépôt de la lettre
+        (décret n° 2026-198 du 15 avril 2026, art. 1)."""
+        for rec in self:
+            notified = rec.deposit_date or rec.end_date
+            if not rec.hiring_date or not notified:
+                rec.notice_due = 0
+                continue
+            seniority = relativedelta.relativedelta(notified, rec.hiring_date)
+            years, months = seniority.years, seniority.years * 12 + seniority.months
+            if rec.notice_category == 'higher':
+                days = 120 if years >= 16 else 90
+            elif rec.notice_category == 'hourly' and months < 6:
+                days = 8
+            elif rec.notice_category == 'hourly' and years < 1:
+                days = 15
+            elif years < 6:
+                days = 30
+            elif years < 11:
+                days = 60
+            elif years < 16:
+                days = 90
+            else:
+                days = 120
+            rec.notice_due = days * 2 if rec.notice_disability and months >= 6 else days
+
+    @api.depends('deposit_date', 'end_date', 'notice_due')
     def compute_estimated_departure_date(self):
         for rec in self:
+            rec.estimated_departure_date = False
+            rec.notice_given = 0
+            rec.notice_not_given = 0
             if rec.deposit_date:
-                rec.estimated_departure_date = rec.deposit_date + relativedelta.relativedelta(days=90)
+                rec.estimated_departure_date = rec.deposit_date + relativedelta.relativedelta(
+                    months=rec.notice_due // 30, days=rec.notice_due % 30)
                 if rec.end_date:
-                    notice_given = (rec.end_date - rec.deposit_date) + relativedelta.relativedelta(days=1)
-                    rec.notice_given = notice_given.days
-                    if notice_given.days > 60:
-                        rec.notice_not_given = 0
-                    else:
-                        rec.notice_not_given = 60 - notice_given.days
-                else:
-                    rec.notice_given = 0
-                    rec.notice_not_given = 0
-            else:
-                rec.estimated_departure_date = False
-                rec.notice_given = 0
-                rec.notice_not_given = 0
+                    rec.notice_given = (rec.end_date - rec.deposit_date).days + 1
+                    # un départ à la date prévisionnelle est un préavis complet, quel que soit le nombre de jours du mois
+                    if rec.end_date + relativedelta.relativedelta(days=1) < rec.estimated_departure_date:
+                        rec.notice_not_given = max(rec.notice_due - rec.notice_given, 0)
 
     def action_done(self):
         self.state = 'validate'

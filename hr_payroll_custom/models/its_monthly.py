@@ -47,6 +47,12 @@ class ItsMonthly(models.Model):
                     ids_slip.append(slip.id)
             return ids_slip
 
+    def _get_employer_its(self, slip_ids, employee_ids):
+        """Impôt patronal des bulletins (règle ITS_P), pour que la déclaration suive toujours les bulletins."""
+        lines = self.env['hr.payslip.line'].search([
+            ('slip_id', 'in', slip_ids), ('employee_id', 'in', employee_ids), ('code', '=', 'ITS_P')])
+        return round(sum(lines.mapped('total')))
+
     def _get_revenu_employee(self, all_slips):
         local_ids = []
         expat_ids = []
@@ -83,9 +89,7 @@ class ItsMonthly(models.Model):
                     result = self.env.cr.fetchone()
                     if result:
                         self.total_brut_imposable_local = result[0]
-                        total_mt_a_payer_local = round(self.total_brut_imposable_local * 0.012)
-                        self.total_mt_a_payer_local = total_mt_a_payer_local if \
-                            self.total_its_employee == total_mt_a_payer_local else self.total_its_employee
+                        self.total_mt_a_payer_local = self._get_employer_its(all_slips, local_ids)
                 if expat_ids:
                     self.env.cr.execute("SELECT sum(total) FROM hr_payslip_line WHERE slip_id=ANY(%s) AND code='BRUT'"
                                         " AND employee_id=ANY(%s)",
@@ -93,7 +97,7 @@ class ItsMonthly(models.Model):
                     result = self.env.cr.fetchone()
                     if result:
                         self.total_brut_imposable_expat = result[0]
-                        self.total_mt_a_payer_expat = round(self.total_brut_imposable_expat * 0.104)
+                        self.total_mt_a_payer_expat = self._get_employer_its(all_slips, expat_ids)
             self.total_mt_a_payer = self.total_mt_a_payer_local + self.total_mt_a_payer_expat
 
     def _compute_all_total(self):

@@ -34,4 +34,5 @@ class EmployeeChildren(models.Model):
     study_certificate = fields.Boolean('Certificat de fréquentation', default=False,
                                        help="Cocher le bouton si vous avez reçu un certificat de fréquentation pour "
                                             "cet enfant, ensuite ajouter le document numérique dans les documents")
+    disabled = fields.Boolean('Enfant infirme', help="Compté à charge quel que soit son âge, pour une part entière.")
     active = fields.Boolean('Actif', default=True)

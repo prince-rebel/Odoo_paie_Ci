@@ -50,10 +50,10 @@ class HrEmployee(models.Model):
                 nbr_days += 8
             if self.version_id.sex == 'female':
                 if self.age < 21:
-                    nbr_days += 2 * self.children
+                    nbr_days += 2 * self.social_children
                 else:
-                    if self.children >= 4:
-                        nbr_days += 2 * (self.children - 3)
+                    if self.social_children >= 4:
+                        nbr_days += 2 * (self.social_children - 3)
             facteur = self.company_id.number_holidays_locaux if self.nature_employe == 'local' \
                 else self.company_id.number_holidays_expat
 

@@ -12,6 +12,9 @@ _logger = logging.getLogger(__name__)
 
 Type_employee = [('h', 'Horaire'), ('j', 'Journalier'), ('m', 'Mensuel')]
 Type_payment_method = [('espece', 'Espèces'), ('virement', 'Virement bancaire'), ('cheque', 'Chèques')]
+# Au-delà, la cotisation CMU des enfants est payée en entier par le salarié
+CMU_MAX_CHILDREN = 6
+
 Type_employee_status = [('cadre', 'Cadre'), ('non_cadre', 'Non cadre'), ('csup', 'Csup')]
 
 
@@ -49,56 +52,47 @@ class HrEmployee(models.Model):
             'view_mode': 'list,form',
         }
     @api.depends('marital', 'children')
+    @api.depends('marital', 'children', 'disabled_children', 'extra_half_part')
     def _get_part_igr(self):
-        """
-        Function to determine the number of IGR shares
-        :return: none
+        """Nombre de parts pour la réduction d'ITS (CGI art. 120, ordonnance n° 2023-719 du 13/09/2023).
+
+        Seuls le mariage et le veuvage avec enfants ouvrent des parts : un concubin, comme une situation
+        non renseignée, compte comme un célibataire.
         """
         for rec in self:
-            result = 0
-            if rec.marital:
-                marital_status_temp = rec.marital
-                marital_status = marital_status_temp[0]
-                number_of_children = rec.children
+            children = rec.children
+            if rec.marital == 'married':
+                parts = 2 + children * 0.5
+            elif not children:
+                parts = 1.5 if rec.extra_half_part else 1
+            elif rec.marital == 'widower':
+                parts = 2 + children * 0.5
+            else:
+                parts = 1.5 + children * 0.5
+            # un enfant infirme donne une part entière au lieu d'une demi-part
+            parts += min(rec.disabled_children, children) * 0.5
+            rec.part_igr = min(parts, 5)
 
-                if (marital_status == "s") or (marital_status == "d"):
-                    if number_of_children == 0:
-                        result = 1
-                    elif (1.5 + number_of_children * 0.5) > 5:
-                        result = 5
-                    else:
-                        result = 1.5 + number_of_children * 0.5
-                else:
-                    if marital_status == "m":
-                        if number_of_children == 0:
-                            result = 2
-                        else:
-                            if (2 + number_of_children * 0.5) > 5:
-                                result = 5
-                            else:
-                                result = 2 + number_of_children * 0.5
-                    else:
-                        if marital_status == "w":
-                            if number_of_children == 0:
-                                result = 1.5
-                            else:
-                                if (2 + number_of_children * 0.5) > 5:
-                                    result = 5
-                                else:
-                                    result = 2 + number_of_children * 0.5
-            rec.part_igr = result
-            rec._get_nb_part_cmu()
-
-    def _get_nb_part_cmu(self):
-        """
-        Function that determines the number of shares for Universal Health Coverage (CMU)
-        :return: none
-        """
+    @api.depends('total_children', 'children', 'childrens_ids.active', 'childrens_ids.date_of_birth',
+                 'childrens_ids.disabled', 'company_id.max_age_child_social')
+    def _compute_social_children(self):
+        """Enfants couverts par la CMU et comptés pour les congés des mères (moins de 21 ans ou infirmes)."""
         for emp in self:
-            nb = emp.total_children + 1
-            if emp.marital == "married":
-                nb += 1
-            emp.part_cmu = nb
+            if emp.childrens_ids:
+                emp.social_children = len(emp.childrens_ids.filtered(
+                    lambda c: c.active and (c.disabled or c.age <= emp.company_id.max_age_child_social)))
+            else:
+                # liste non saisie (reprise initiale) : on se fie au nombre indiqué
+                emp.social_children = emp.total_children or emp.children
+
+    @api.depends('marital', 'spouse_employed', 'social_children')
+    def _get_nb_part_cmu(self):
+        """Personnes dont la cotisation CMU est partagée entre l'employeur et le salarié : le salarié,
+        son conjoint sans emploi et six enfants au plus. Les enfants suivants sont à la charge du salarié."""
+        for emp in self:
+            spouse = 1 if emp.marital == 'married' and not emp.spouse_employed else 0
+            emp.part_cmu = 1 + spouse + min(emp.social_children, CMU_MAX_CHILDREN)
+            emp.cmu_extra_children = max(emp.social_children - CMU_MAX_CHILDREN, 0)
 
     @api.constrains('identification_cnps')
     def check_identification_cnsp(self):
@@ -144,6 +138,19 @@ class HrEmployee(models.Model):
     identification_cmu = fields.Char('N° CMU')
     part_igr = fields.Float(compute=_get_part_igr, string='Part IGR', tracking=True)
     part_cmu = fields.Integer("Nombre de part CMU", compute="_get_nb_part_cmu", tracking=True)
+    cmu_extra_children = fields.Integer("Enfants CMU au-delà de six", compute="_get_nb_part_cmu",
+                                        help="Leur cotisation CMU est payée en entier par le salarié.")
+    social_children = fields.Integer("Enfants de moins de 21 ans", compute="_compute_social_children",
+                                     help="Utilisé pour la CMU et les congés des mères.")
+    disabled_children = fields.Integer("Enfants infirmes à charge", compute='_compute_children', store=True,
+                                       readonly=False, help="Chacun donne une part entière au lieu d'une demi-part.")
+    extra_half_part = fields.Boolean(
+        "Demi-part supplémentaire",
+        help="Pour un célibataire, divorcé ou veuf sans enfant à charge, dans les cas prévus par l'article 120 du "
+             "Code général des impôts : enfants majeurs, enfant décédé, enfant adopté ou pension d'invalidité "
+             "d'au moins 40 %.")
+    spouse_employed = fields.Boolean("Conjoint(e) avec emploi",
+                                     help="Un conjoint qui travaille cotise lui-même à la CMU : il n'est pas compté ici.")
     hiring_date = fields.Date("Date d'embauche", tracking=True)
     seniority_employee = fields.Integer("Anciennété", compute="_get_seniority")
     age = fields.Integer('Âge employé', compute='_get_age_employee')
@@ -187,7 +194,7 @@ class HrEmployee(models.Model):
     num_cmu_conjoint = fields.Char('N° CMU conjoint', tracking=True)
 
     @api.depends("childrens_ids", "childrens_ids.active", "childrens_ids.date_of_birth",
-                 "childrens_ids.study_certificate", "company_id.max_age_child",
+                 "childrens_ids.study_certificate", "childrens_ids.disabled", "company_id.max_age_child",
                  "company_id.max_age_child_certificat")
     def _compute_children(self):
         """
@@ -198,15 +205,11 @@ class HrEmployee(models.Model):
         """
         for emp in self:
             emp.total_children = len(emp.childrens_ids)
-            children_in_charge = 0
-            for child in emp.childrens_ids:
-                if child.age <= emp.company_id.max_age_child and child.active:
-                    children_in_charge += 1
-                else:
-                    if child.study_certificate and child.age <= emp.company_id.max_age_child_certificat \
-                            and child.active:
-                        children_in_charge += 1
-            emp.children = children_in_charge
+            in_charge = emp.childrens_ids.filtered(lambda c: c.active and (
+                c.disabled or c.age <= emp.company_id.max_age_child
+                or (c.study_certificate and c.age <= emp.company_id.max_age_child_certificat)))
+            emp.children = len(in_charge)
+            emp.disabled_children = len(in_charge.filtered('disabled'))
 
     @api.constrains('identification_id', 'company_id')
     def _check_unique_name(self):

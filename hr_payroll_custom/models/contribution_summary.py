@@ -172,10 +172,12 @@ class ContributionSummary(models.Model):
             # data[slip_id][code] = (somme des bases `amount`, somme des `total`)
             data = defaultdict(dict)
             slip_employee = {}
+            rated_codes = set()  # règles en code Python qui portent un taux (ITS_P, ACT)
             if slips:
                 self.env.cr.execute("""
                     SELECT l.slip_id, s.employee_id, l.code,
-                           COALESCE(SUM(l.amount), 0) AS amount, COALESCE(SUM(l.total), 0) AS total
+                           COALESCE(SUM(l.amount), 0) AS amount, COALESCE(SUM(l.total), 0) AS total,
+                           BOOL_OR(l.rate <> 100) AS has_rate
                       FROM hr_payslip_line l
                       JOIN hr_payslip s ON s.id = l.slip_id
                      WHERE l.slip_id = ANY(%s) AND l.code = ANY(%s)
@@ -184,10 +186,13 @@ class ContributionSummary(models.Model):
                 for row in self.env.cr.dictfetchall():
                     data[row['slip_id']][row['code']] = (row['amount'], row['total'])
                     slip_employee[row['slip_id']] = row['employee_id']
+                    if row['has_rate']:
+                        rated_codes.add(row['code'])
 
             employees = self.env['hr.employee'].browse(set(slip_employee.values()))
             sex_by_employee = {emp.id: rec._get_employee_sex(emp) for emp in employees}
-            percentage_codes = {code for code in codes if Line._is_percentage_code(code)}
+            rule_codes = {code for code in codes if Line._is_percentage_code(code)}
+            percentage_codes = rule_codes | rated_codes
 
             vals_list = []
             for rubric in rubrics:
@@ -219,7 +224,9 @@ class ContributionSummary(models.Model):
                     'code': rubric.code,
                     'name': rubric.name,
                     'rate_employee': rubric.rate_employee,
-                    'rate_employer': rubric.rate_employer,
+                    # taux variable selon l'employé ou la société : taux moyen réellement appliqué
+                    'rate_employer': (amount_employer / base * 100 if pat_code in rated_codes - rule_codes and base
+                                      else rubric.rate_employer),
                     'assiette': assiette,
                     'base': base,
                     'amount_employee': amount_employee,

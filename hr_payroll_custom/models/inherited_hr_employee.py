@@ -35,6 +35,23 @@ class HrEmployee(models.Model):
                                             "Pris en charge 100%: Appliqué s'il a été convenu avec la société de "
                                             "supporter la totalité de la cotisaion.")
 
+    cmu_employee_amount = fields.Float("CMU salarié", compute='_compute_cmu_amounts')
+    cmu_employer_amount = fields.Float("CMU employeur", compute='_compute_cmu_amounts')
+
+    @api.depends('cmu_contributor', 'part_cmu', 'cmu_extra_children', 'company_id.cmu_amount')
+    def _compute_cmu_amounts(self):
+        """Cotisation CMU du mois : moitié-moitié pour les personnes couvertes, en entier à la charge du
+        salarié pour les enfants au-delà de six. À 100 %, l'employeur prend tout."""
+        for emp in self:
+            amount = emp.company_id.cmu_amount
+            shared, extra = emp.part_cmu * amount, emp.cmu_extra_children * amount
+            if emp.cmu_contributor == 'supported_fifty':
+                emp.cmu_employee_amount, emp.cmu_employer_amount = shared / 2 + extra, shared / 2
+            elif emp.cmu_contributor == 'fully_supported':
+                emp.cmu_employee_amount, emp.cmu_employer_amount = 0, shared + extra
+            else:
+                emp.cmu_employee_amount = emp.cmu_employer_amount = 0
+
     def getTotalRubriqueByPeriod(self, code, date_from, date_to):
         amount = 0
         payslips = self.slip_ids.filtered(lambda slip: slip.date_from >= date_from and slip.date_to <= date_to)

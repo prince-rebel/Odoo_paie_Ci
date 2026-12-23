@@ -16,12 +16,14 @@ class ResCompany(models.Model):
     payroll_manager_id= fields.Many2one("hr.employee", "Responsable Paie", help="Responsable de la paye")
     payroll_assistant_id= fields.Many2one("hr.employee", "Assistant(e) Responsable Paie",
                                           help="Assistant(e) du responsable de la paye")
-    max_age_child = fields.Integer('Age maximal enfant à charge', default=21,
-                                   help="Une fois cet age atteint, les enfants concernés ne seront plus pris en compte "
-                                        "pour la détermination du nombre de part IGR sauf s'il présente un certificat "
-                                        "de fréquentation")
-    max_age_child_certificat = fields.Integer('Age limit', default=28,
-                                              help='Age maximal des enfants à charge avec certificat de fréquentation')
+    max_age_child = fields.Integer('Age maximal enfant à charge', default=17,
+                                   help="Dernier âge compté à charge pour l'ITS sans certificat de fréquentation : "
+                                        "17 ans, car l'enfant doit être mineur (CGI art. 120).")
+    max_age_child_certificat = fields.Integer('Age maximal enfant étudiant', default=26,
+                                              help="Dernier âge compté à charge pour l'ITS avec un certificat de "
+                                                   "fréquentation : 26 ans, car la loi dit « moins de 27 ans ».")
+    max_age_child_social = fields.Integer('Age maximal enfant (CMU, congés des mères)', default=20,
+                                          help="20 ans, car la règle dit « moins de 21 ans ».")
     alert_trial_contract_expiry = fields.Integer(string="Alerte de fin de période d'essai (Jours)", default=0)
     alert_contract_expiry_cadre = fields.Integer(string="Alerte de fin de contrat pour les cadres (Jours)", default=0)
     alert_contract_expiry_non_cadre = fields.Integer(string="Alerte de fin de contrat pour les non cadres (Jours)",
