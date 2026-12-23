@@ -16,46 +16,34 @@
 
             <xpath expr="//header" position="inside">
                 <button name="action_calculer_sursalaire"
-                        string="🎯 Calculer Sursalaire"
+                        string="Calculer Sursalaire"
                         type="object"
                         class="oe_highlight"
                         invisible="not version_id or net_souhaite == 0"
                         force_save="1"/>
                 <button name="action_simuler_paie"
-                        string="📊 Simuler Paie"
+                        string="Simuler Paie"
                         type="object"
-                        class="btn-info"
+                        class="btn-secondary"
                         invisible="not (version_id and wage > 0)"
                         groups="hr.group_hr_manager"/>
                 <button name="action_reinitialiser_calcul"
-                        string="🔄 Réinitialiser"
+                        string="Réinitialiser"
                         type="object"
                         invisible="not version_id or net_souhaite == 0"
                         force_save="1"/>
             </xpath>
 
-            <xpath expr="//notebook" position="inside">
-                <page string="🎯 Calcul Inversé" name="calcul_inverse_ci">
+            <xpath expr="//page[@name='primes_page']" position="after">
+                <page string="Calcul inversé" name="calcul_inverse_ci">
 
-                    <div class="alert alert-info" role="alert">
-                        <h4><i class="fa fa-info-circle"/> Mode d'emploi</h4>
-                        <ol>
-                            <li>Saisissez le <strong>net souhaité</strong> par l'employé</li>
-                            <li>Vérifiez le <strong>salaire de base (wage)</strong></li>
-                            <li>Configurez les <strong>primes fixes</strong> dans l'onglet Payroll (transport, assurance, CMU)</li>
-                            <li>Cliquez sur <strong>"Calculer Sursalaire"</strong></li>
-                            <li>Le système génère automatiquement le <strong>sursalaire (extra_pay)</strong></li>
-                        </ol>
-                        <p class="text-muted">
-                            <small>
-                                Le calcul prend en compte : Salaire de base, Sursalaire, Prime d'ancienneté, ITS, CNPS (6.3%),
-                                Prime de transport, autres primes fixes, Assurance maladie, CMU
-                            </small>
-                        </p>
-                    </div>
+                    <p class="text-muted">
+                        Saisissez le net souhaité, vérifiez le salaire de base et les primes, enregistrez, puis cliquez
+                        sur « Calculer Sursalaire » en haut de la fiche.
+                    </p>
 
-                    <group string="🎯 Paramètres du Calcul Inversé">
-                        <group>
+                    <group>
+                        <group string="Objectif">
                             <field name="net_souhaite"
                                    widget="monetary"
                                    options="{'currency_field': 'currency_id'}"/>
@@ -70,7 +58,7 @@
                                    readonly="1"
                                    class="oe_bold"/>
                         </group>
-                        <group>
+                        <group string="Résultat">
                             <field name="brut_imposable_calcule"
                                    string="Brut Imposable"
                                    widget="monetary"
@@ -100,32 +88,6 @@
                                    style="font-size: 16px; color: #00A09D;"/>
                         </group>
                     </group>
-
-                    <separator string="ℹ️ Informations Importantes"/>
-                    <group>
-                        <group>
-                            <p class="text-muted">
-                                <strong>Formule du Brut Imposable :</strong><br/>
-                                BRUT = BASE (wage) + SURSA (extra_pay) + PANC (prime ancienneté) + primes imposables
-                            </p>
-                            <p class="text-muted">
-                                <strong>Prime d'Ancienneté :</strong><br/>
-                                - 0% si ancienneté &lt; 2 ans<br/>
-                                - 2% + (ancienneté - 2) si ≥ 2 ans<br/>
-                                - Maximum 25%
-                            </p>
-                        </group>
-                        <group>
-                            <p class="text-muted">
-                                <strong>Retenues Salariales :</strong><br/>
-                                - ITS : barème progressif 2025 (fusion IS+CN+IGR)<br/>
-                                - CNPS : 6,3% (plafond 3.375.000 FCFA)<br/>
-                                - CMU : selon configuration<br/>
-                                - Assurance : selon configuration
-                            </p>
-                        </group>
-                    </group>
-
                 </page>
             </xpath>
 
