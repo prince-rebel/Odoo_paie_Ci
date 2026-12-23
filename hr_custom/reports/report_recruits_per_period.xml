@@ -120,7 +120,7 @@
                         </table>
                         <div style="margin-left:700px;padding-top:30px;text-align:right">
                             <div>
-                                <h6 style="font-family:DejaVu Serif;">Fait à Abidjan, le
+                                <h6 style="font-family:DejaVu Serif;">Fait à <t t-out="res_company.city or 'Abidjan'"/>, le
                                     <span t-out="date" style="font-family:DejaVu Serif;text-transform: capitalize;"/>.
                                 </h6>
                             </div>

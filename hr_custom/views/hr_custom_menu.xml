@@ -48,6 +48,22 @@
                 groups="hr.group_hr_user"/>
 
         <menuitem
+                id="professional_sanctions_menu"
+                name="Mesures disciplinaires"
+                parent="hr_custom.work_mission_menu_parent"
+                sequence="6"
+                action="hr_custom.professional_sanctions_act_window"
+                groups="hr.group_hr_user"/>
+
+        <menuitem
+                id="type_of_penalty_menu"
+                name="Types de sanctions"
+                parent="hr.menu_human_resources_configuration"
+                sequence="6"
+                action="hr_custom.type_of_penalty_act_window"
+                groups="hr.group_hr_manager"/>
+
+        <menuitem
                 id="destination_menu"
                 name="Destination des missions"
                 parent="hr.menu_human_resources_configuration"

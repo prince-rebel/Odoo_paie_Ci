@@ -7,3 +7,4 @@ from . import inherited_hr_employee
 from . import resumption_of_service
 from . import legal_holidays
 from . import planning_holidays
+from . import professional_sanctions

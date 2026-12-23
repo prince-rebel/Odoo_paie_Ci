@@ -176,6 +176,14 @@ class PayrollBalanceAnyAccount(models.Model):
             for allocation, data in allocations.items() if allocation
         )
 
+    def action_compute(self):
+        """Bouton « Calculer ». L'indemnité de départ dépend de la moyenne des bruts, connue seulement à la fin
+        du calcul : un second passage est nécessaire pour qu'elle soit comprise dans le net."""
+        for rec in self:
+            rec.generate_data()
+            if rec.motif_fin_contract_id.indemnity:
+                rec.generate_data()
+
     def generate_data(self):
         for rec in self:
             if rec.employee_id:
@@ -426,7 +434,8 @@ class PayrollBalanceAnyAccount(models.Model):
                     et suppression du bulletin            
                     """
                     date_to = first_day_month + relativedelta.relativedelta(days=-1, months=1)
-                    payslip_obj = self.env['hr.payslip']
+                    # le mois n'est payé que jusqu'à la date de sortie, même si la fin de contrat n'est pas saisie
+                    payslip_obj = self.env['hr.payslip'].with_context(payslip_end_date=rec.end_date)
                     version = self.env['hr.version'].browse(rec.version_id.id)
                     locale = self.env.context.get('lang') or 'fr_FR'
 
@@ -501,7 +510,7 @@ class PayrollBalanceAnyAccount(models.Model):
                         vals_recap = {
                             'balance_any_account_id': rec.id,
                             'rule_id': rec.get_id_by_code('IND_RET'),
-                            'name': 'Indemnité départ retraite imposable',
+                            'name': 'Indemnité de départ imposable',
                             'amount': rec.taxable_indemnity
                         }
                         gross_account_balance += vals_recap['amount']
@@ -511,7 +520,7 @@ class PayrollBalanceAnyAccount(models.Model):
                         vals_not_taxable = {
                             'balance_any_account_id': rec.id,
                             'rule_id': rec.get_id_by_code('IND_RET_NN_IMP'),
-                            'name': 'Indemnité départ retraite non imposable',
+                            'name': 'Indemnité de départ non imposable',
                             'amount': rec.taxable_indemnity
                         }
                         res_not_taxable.append(vals_not_taxable)
@@ -633,6 +642,18 @@ class PayrollBalanceAnyAccount(models.Model):
 
     def action_done(self):
         self.state = 'validate'
+
+    def action_print_receipt(self):
+        return self.env.ref('hr_payroll_custom.action_report_balance_any_account').report_action(self)
+
+    @staticmethod
+    def _format_amount(amount):
+        return '{:,.0f}'.format(amount).replace(',', ' ')
+
+    def _get_net_in_words(self):
+        self.ensure_one()
+        words = self.company_id.currency_id.with_context(lang='fr_FR').amount_to_text(self.net_payable).lower()
+        return words.replace(' franc', ' francs CFA') if self.company_id.currency_id.name == 'XOF' else words
 
 
 class PayrollLastSalary(models.Model):

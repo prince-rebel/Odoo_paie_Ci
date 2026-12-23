@@ -142,6 +142,9 @@ class HrPayslip(models.Model):
         self.ensure_one()
         dates = {self.date_from + relativedelta.relativedelta(days=n)
                  for n in range((self.date_to - self.date_from).days + 1)}
+        end_date = self.env.context.get('payslip_end_date')
+        if end_date:
+            dates = {day for day in dates if day <= end_date}
         employee = self.employee_id.sudo().with_context(active_test=False)
         periods = {(v.contract_date_start, v.contract_date_end) for v in employee.version_ids if v.contract_date_start}
         if not periods and employee.hiring_date:

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="professional_sanctions_form_inherit" model="ir.ui.view">
+        <field name="name">hr_holidays_custom.professional_sanctions.form</field>
+        <field name="model">hr_custom.professional_sanctions</field>
+        <field name="inherit_id" ref="hr_custom.professional_sanctions_form_view"/>
+        <field name="arch" type="xml">
+            <field name="suspension_end" position="after">
+                <field name="leave_id" invisible="not leave_id" groups="hr_holidays.group_hr_holidays_user"/>
+            </field>
+        </field>
+    </record>
+</odoo>

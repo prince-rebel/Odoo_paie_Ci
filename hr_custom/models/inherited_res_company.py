@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-from odoo import fields, models, api
+from odoo import fields, models, api, _
 
 
 class ResCompany(models.Model):
@@ -29,3 +29,13 @@ class ResCompany(models.Model):
     first_retirement_alert = fields.Integer(string="Première alerte depart retraite (Mois)", readonly=False)#first_alert_retraite
     second_retirement_alert = fields.Integer(string="Deuxième alerte depart retraite (Mois)", readonly=False)#second_alert_retraite
     retirement_age = fields.Integer("Age de départ à la retraite (ans)", default=60)
+
+    def _get_hr_signatory(self, employee):
+        """Titre et nom du signataire des courriers RH : le DRH, sauf pour son propre dossier."""
+        self.ensure_one()
+        company = self.sudo()
+        for signatory, title in ((company.hr_director_id, _("Le Directeur des Ressources Humaines")),
+                                 (company.hr_general_manager_id, _("Le Directeur Général"))):
+            if signatory and signatory != employee:
+                return {'title': title, 'name': ' '.join(filter(None, [signatory.name, signatory.first_name]))}
+        return {'title': _("La Direction"), 'name': ''}

@@ -9,7 +9,7 @@ access_salary_category_user,hr_custom.salary_category.user,hr_custom.salary_cate
 access_activity_area_user,hr_custom.activity_area.user,hr_custom.activity_area,hr.group_hr_user,crud,
 access_convention_user,hr_custom.convention.user,hr_custom.convention,hr.group_hr_user,crud,
 access_medical_visit_user,hr_custom.medical_visit.user,hr_custom.medical_visit,hr.group_hr_user,crud,
-access_professional_sanctions_user,hr_custom.professional_sanctions.user,hr_custom.professional_sanctions,hr.group_hr_user,crud,
+access_professional_sanctions_user,hr_custom.professional_sanctions.user,hr_custom.professional_sanctions,hr.group_hr_user,crud,"[('company_id', 'in', company_ids + [False])]"
 access_type_of_penalty_user,hr_custom.type_of_penalty.user,hr_custom.type_of_penalty,hr.group_hr_user,crud,
 access_professional_mission_user,hr_custom.professional_mission.user,hr_custom.professional_mission,hr.group_hr_user,crud,
 access_means_of_transport_user,hr_custom.means_of_transport.user,hr_custom.means_of_transport,hr.group_hr_user,crud,

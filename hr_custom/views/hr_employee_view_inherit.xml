@@ -123,12 +123,12 @@
                     </page>
                     <page string="Sanctions">
                         <field name="professional_sanctions_ids">
-                            <list editable="top">
-                                <field name="date_of_penalty" required="1"/>
-                                <field name="type_sanction_id" required="1"/>
-                                <field name="name" required="1"/>
-                                <field name="number_of_days_suspension" required="1"/>
-                                <field name="description"/>
+                            <list>
+                                <field name="name"/>
+                                <field name="type_sanction_id"/>
+                                <field name="date_of_penalty"/>
+                                <field name="number_of_days_suspension"/>
+                                <field name="state" widget="badge"/>
                             </list>
                         </field>
                     </page>

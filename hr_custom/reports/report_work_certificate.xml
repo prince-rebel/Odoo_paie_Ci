@@ -40,7 +40,7 @@
                                         </t>
                                         de
                                         <strong>
-                                            <em>LA
+                                            <em>
                                                 <span t-field="o.company_id.name"
                                                       style="text-transform: uppercase;font-family:DejaVu Serif;"/>
                                             </em>
@@ -68,7 +68,7 @@
                                         </t>
                                         à
                                         <span>
-                                            <em>LA
+                                            <em>
                                                 <span t-field="o.company_id.name"
                                                       style="text-transform: uppercase;font-family:DejaVu Serif;"/>
                                             </em>
@@ -92,13 +92,11 @@
                                         <t t-if="o.gender == 'female'">
                                             Elle
                                         </t>
-                                        exerce présentement à la
+                                        exerce présentement
                                         <t t-if="o.direction_id">
-                                            <span t-field="o.direction_id.description"
+                                            à la
+                                            <span t-out="o.direction_id.description or o.direction_id.name"
                                                   style="font-family:DejaVu Serif;"/>
-                                        </t>
-                                        <t t-if="not o.direction_id">
-                                            <strong>XXXXXXX</strong>
                                         </t>
 
                                         en qualité
@@ -126,7 +124,7 @@
                                 <br/>
                                 <div class="pull-right" style="font-size: 19px;margin-top: 20px;">
                                     <div style="margin-bottom: 10px;text-justify: auto;font-family:DejaVu Serif;">
-                                        <h6>Fait à Abidjan, le
+                                        <h6>Fait à <t t-out="o.company_id.city or 'Abidjan'"/>, le
                                             <span t-out="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y')"
                                                   style="font-family:DejaVu Serif;"/>
                                         </h6>

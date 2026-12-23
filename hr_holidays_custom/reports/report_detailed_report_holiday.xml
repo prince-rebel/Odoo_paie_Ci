@@ -12,7 +12,7 @@
                                         <tr>
                                             <td style="width: 50%; border-style: none; font-size: 16px; text-align:left;">
                                                 <div style="text-align:left;margin-left:2px;font-family:DejaVu Serif;">
-                                                    <strong style="color: #FF9633;">« Partout, proche de vous »</strong>
+                                                    <strong t-out="res_company.name"/>
                                                     <br/>
                                                     --------------------
                                                     <br/>
@@ -149,7 +149,7 @@
                             </table>
                             <div style="padding-top:25px;text-justify: auto;margin-left:850px;">
                                 <div>
-                                    <h6 style="font-family:DejaVu Serif;">Fait à Abidjan, le
+                                    <h6 style="font-family:DejaVu Serif;">Fait à <t t-out="res_company.city or 'Abidjan'"/>, le
                                         <span t-out="date"
                                               style="font-family:DejaVu Serif;text-transform: capitalize;"/>.
                                     </h6>

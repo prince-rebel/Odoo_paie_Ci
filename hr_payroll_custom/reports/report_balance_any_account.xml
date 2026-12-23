@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <template id="balance_any_account_section">
+            <t t-if="lines">
+                <tr>
+                    <td colspan="2"><strong t-out="section_title"/></td>
+                </tr>
+                <tr t-foreach="lines" t-as="line">
+                    <td t-out="line.name"/>
+                    <td style="text-align: right;" t-out="o._format_amount(line.amount)"/>
+                </tr>
+                <tr>
+                    <td><em>Total</em></td>
+                    <td style="text-align: right;"><em t-out="o._format_amount(sum(lines.mapped('amount')))"/></td>
+                </tr>
+            </t>
+        </template>
+
+        <template id="report_balance_any_account">
+            <t t-call="web.html_container">
+                <t t-foreach="docs" t-as="o">
+                    <t t-set="employee" t-value="o.employee_id"/>
+                    <t t-call="hr_custom.hr_layout">
+                        <div class="page" style="font-family: DejaVu Serif; font-size: 14px;">
+                            <h3 style="text-align: center; margin-bottom: 25px;"><b>REÇU POUR SOLDE DE TOUT COMPTE</b></h3>
+                            <p>
+                                Je soussigné(e),
+                                <strong><span t-out="employee.name"/> <span t-out="employee.first_name"/></strong><t
+                                    t-if="employee.identification_id">, matricule
+                                <span t-out="employee.identification_id"/></t>, employé(e) de
+                                <strong t-out="o.company_id.name"/><t t-if="o.hiring_date"> du
+                                <span t-out="o.hiring_date.strftime('%d/%m/%Y')"/></t> au
+                                <span t-out="o.end_date.strftime('%d/%m/%Y')"/>, reconnais avoir reçu la somme nette de
+                                <strong><span t-out="o._format_amount(o.net_payable)"/> FCFA</strong>
+                                (<span t-out="o._get_net_in_words()"/>), détaillée ci-dessous.
+                            </p>
+                            <p>Motif du départ : <span t-out="o.motif_fin_contract_id.name"/></p>
+                            <table class="table table-sm table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>Rubrique</th>
+                                        <th style="text-align: right;">Montant (FCFA)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-call="hr_payroll_custom.balance_any_account_section" section_title="'Rubriques imposables'"
+                                       lines="o.taxable_section_ids.filtered('amount')"/>
+                                    <t t-call="hr_payroll_custom.balance_any_account_section" section_title="'Impôts et cotisations (à déduire)'"
+                                       lines="o.tax_balance_any_account_ids.filtered('amount')"/>
+                                    <t t-call="hr_payroll_custom.balance_any_account_section" section_title="'Rubriques non imposables'"
+                                       lines="o.not_taxable_section_ids.filtered('amount')"/>
+                                    <tr>
+                                        <td><strong>NET À PAYER</strong></td>
+                                        <td style="text-align: right;"><strong t-out="o._format_amount(o.net_payable)"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <p>La signature de ce reçu ne vaut pas renonciation de l'employé(e) à ses droits.</p>
+                            <p>
+                                Fait en deux exemplaires à <t t-out="o.company_id.city or 'Abidjan'"/>, le
+                                <span t-out="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y')"/>
+                            </p>
+                            <table style="width: 100%; border-style: none; page-break-inside: avoid;">
+                                <tr>
+                                    <td style="width: 50%; border-style: none; vertical-align: top;">
+                                        <strong>L'employé(e)</strong>
+                                        <br/>
+                                        Mention manuscrite « Reçu » et signature
+                                    </td>
+                                    <td style="width: 50%; border-style: none; vertical-align: top; text-align: right;">
+                                        <t t-set="signatory" t-value="o.company_id._get_hr_signatory(employee)"/>
+                                        <strong t-out="signatory['title']"/>
+                                        <div style="margin-top: 60px;"><strong t-out="signatory['name']"/></div>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </t>
+                </t>
+            </t>
+        </template>
+
+        <record id="action_report_balance_any_account" model="ir.actions.report">
+            <field name="name">Reçu pour solde de tout compte</field>
+            <field name="model">hr_payroll_custom.balance_any_account</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="paperformat_id" ref="hr_custom.paper_format_letter"/>
+            <field name="report_name">hr_payroll_custom.report_balance_any_account</field>
+            <field name="print_report_name">object.name</field>
+        </record>
+    </data>
+</odoo>

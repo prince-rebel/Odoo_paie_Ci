@@ -67,7 +67,7 @@ class RecruitsPerPeriod(models.TransientModel):
 
     def add_hr_manager_signature(self):
         res = []
-        emp = self.env['hr.employee'].search([], limit=1)
+        emp = self.env['hr.employee'].search([('company_id', '=', self.env.company.id)], limit=1)
         val = {
             'manager': str(emp.company_id.hr_manager_id.first_name) + ' ' + str(emp.company_id.hr_manager_id.name)
         }

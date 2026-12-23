@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="type_of_penalty_warning" model="hr_custom.type_of_penalty">
+        <field name="name">Avertissement écrit</field>
+        <field name="kind">warning</field>
+    </record>
+    <record id="type_of_penalty_suspension_short" model="hr_custom.type_of_penalty">
+        <field name="name">Mise à pied de 1 à 3 jours</field>
+        <field name="kind">suspension</field>
+        <field name="number_of_days_suspension">1</field>
+    </record>
+    <record id="type_of_penalty_suspension_long" model="hr_custom.type_of_penalty">
+        <field name="name">Mise à pied de 4 à 8 jours</field>
+        <field name="kind">suspension</field>
+        <field name="number_of_days_suspension">4</field>
+    </record>
+    <record id="type_of_penalty_dismissal" model="hr_custom.type_of_penalty">
+        <field name="name">Licenciement</field>
+        <field name="kind">dismissal</field>
+    </record>
+</odoo>

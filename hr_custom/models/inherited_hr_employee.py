@@ -186,6 +186,31 @@ class HrEmployee(models.Model):
     birthplace = fields.Char("Lieu de naissance", groups="hr.group_hr_user", tracking=True)
     num_cmu_conjoint = fields.Char('N° CMU conjoint', tracking=True)
 
+    def _get_employment_dates(self):
+        """Dates d'entrée et de sortie de l'employé (la sortie est False tant qu'elle n'est pas connue)."""
+        self.ensure_one()
+        versions = self.with_context(active_test=False).version_ids
+        starts = [date for date in versions.mapped('contract_date_start') if date]
+        start = self.hiring_date or (min(starts) if starts else False)
+        last_version = versions.filtered('contract_date_start').sorted('contract_date_start')[-1:]
+        return start, self.departure_date or last_version.contract_date_end
+
+    def _get_job_history(self, start, end):
+        """Emplois occupés entre deux dates, d'après l'historique du dossier (versions)."""
+        self.ensure_one()
+        versions = self.with_context(active_test=False).version_ids.filtered(
+            lambda v: v.date_version <= end).sorted('date_version')
+        jobs = []
+        for version in versions:
+            name = version.job_id.name or version.job_title
+            if not name or (jobs and jobs[-1]['name'] == name):
+                continue
+            version_start = max(version.date_version, start) if jobs else start
+            if jobs:
+                jobs[-1]['end'] = version_start - relativedelta(days=1)
+            jobs.append({'name': name, 'start': version_start, 'end': end})
+        return [job for job in jobs if job['start'] <= job['end']]
+
     @api.depends("childrens_ids", "childrens_ids.active", "childrens_ids.date_of_birth",
                  "childrens_ids.study_certificate", "company_id.max_age_child",
                  "company_id.max_age_child_certificat")

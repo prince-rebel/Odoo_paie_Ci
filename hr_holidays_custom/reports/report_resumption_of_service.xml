@@ -118,7 +118,7 @@
                             </table>
                             <div class="pull-right" style="padding-top:25px;text-align:right;">
                                 <div>
-                                    <h6 style="font-family:DejaVu Serif;">Fait à Abidjan, le
+                                    <h6 style="font-family:DejaVu Serif;">Fait à <t t-out="o.company_id.city or 'Abidjan'"/>, le
                                         <span t-out="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y')" style="font-family:DejaVu Serif;"/>
                                     </h6>
                                 </div>
