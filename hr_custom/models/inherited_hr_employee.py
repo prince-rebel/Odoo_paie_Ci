@@ -222,6 +222,15 @@ class HrEmployee(models.Model):
             emp.total_children = len(emp.childrens_ids)
             emp.disabled_children = len(emp._get_children_in_charge().filtered('disabled'))
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        employees = super().create(vals_list)
+        # La liste est créée avant que le dossier soit rattaché à l'employé : le nombre écrit alors est perdu
+        self.browse([
+            emp.id for emp, vals in zip(employees, vals_list) if vals.get('childrens_ids') and 'children' not in vals
+        ])._update_children_in_charge()
+        return employees
+
     def _update_children_in_charge(self):
         """Reporte le nombre d'enfants à charge dans le champ d'Odoo (dossier en cours de l'employé).
 
