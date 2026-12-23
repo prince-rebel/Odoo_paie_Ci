@@ -344,7 +344,7 @@
                                 <span t-out="'{0:,.0f}'.format(int(o.get_amount_rubrique('RET'))).replace(',', ' ')"/>
                             </td>
                             <td id="colpart9_body">
-                                <span t-out="'{0:,.0f}'.format(int(o.get_amount_rubrique('TTL_IMP_PART'))).replace(',', ' ')"/>
+                                <span t-out="'{0:,.0f}'.format(int(o.get_amount_rubrique('CNPS_P'))).replace(',', ' ')"/>
                             </td>
                             <td id="colpart9_body">
                                 <span t-out="'{0:,.0f}'.format(int(o.get_amount_rubrique('TJRPAY'))).replace(',', ' ')"/>

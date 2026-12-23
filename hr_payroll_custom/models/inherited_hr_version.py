@@ -54,3 +54,15 @@ class FixedPremiums(models.Model):
     # Migration Odoo 19 : contract_id → version_id
     version_id = fields.Many2one('hr.version', 'Dossier employé', ondelete='cascade')
     amount = fields.Integer('Montant')
+    is_transport = fields.Boolean(compute='_compute_is_transport')
+    transport_excess = fields.Selection([
+        ('taxed', "Payé et imposé"),
+        ('exempt', "Payé sans impôt"),
+        ('unpaid', "Non payé"),
+    ], string="Transport au-delà du plafond", default='taxed', required=True,
+        help="Traitement de la part de la prime de transport qui dépasse le plafond de la société.")
+
+    @api.depends('prime_type_id')
+    def _compute_is_transport(self):
+        for rec in self:
+            rec.is_transport = rec.prime_type_id.code == 'TRSP'

@@ -151,36 +151,34 @@ class HrVersion(models.Model):
         """Récupère les primes fixes du contrat.
 
         Règles appliquées pour correspondre exactement à la structure CDI/CDD :
-        - TRSP : entièrement non-imposable (va dans INDMNI comme dans la règle TRSP).
-                 Si aucun TRSP n'est configuré, on applique le forfait légal de 25 000 FCFA
-                 (valeur par défaut de la règle TRSP dans CDI/CDD).
+        - TRSP : non imposable jusqu'au plafond de la société, y compris sans prime de transport.
+                 L'excédent suit le choix fait sur la prime : imposé, sans impôt ou non payé.
         - ASM  : assurance maladie déduite du net.
         - CMU  : montant CMU si saisi en input (override de la règle CMU).
         """
         tx = worked_days / 30.0
         primes = {
             'transport_non_imposable': 0,
-            'transport_imposable': 0,   # toujours 0 : TRSP est entièrement non-imposable
+            'transport_imposable': 0,
             'assurance': 0,
             'cmu': 0,
-            'trsp_found': False,
         }
+        plafond = self.company_id.bonus_transport or 30000
+        transports = self.fixed_premiums_ids.filtered(lambda p: p.prime_type_id.code == 'TRSP')
+        primes['transport_non_imposable'] = min(sum(transports.mapped('amount')) or plafond, plafond) * tx
+        for premium in transports:
+            excedent = max(premium.amount - plafond, 0) * tx
+            if premium.transport_excess == 'taxed':
+                primes['transport_imposable'] += excedent
+            elif premium.transport_excess == 'exempt':
+                primes['transport_non_imposable'] += excedent
 
         for premium in self.fixed_premiums_ids:
-            if premium.prime_type_id.code == 'TRSP':
-                # Tout le transport va en non-imposable (règle TRSP CDI/CDD → INDMNI)
-                primes['transport_non_imposable'] = premium.amount * tx
-                primes['trsp_found'] = True
-
-            elif premium.prime_type_id.code == 'ASM':
+            if premium.prime_type_id.code == 'ASM':
                 primes['assurance'] = premium.amount * tx
 
             elif premium.prime_type_id.code == 'CMU':
                 primes['cmu'] = premium.amount * tx
-
-        # Si aucun TRSP configuré, applique le forfait par défaut de la règle TRSP (25 000 FCFA)
-        if not primes['trsp_found']:
-            primes['transport_non_imposable'] = 25000 * tx
 
         return primes
     
@@ -252,9 +250,8 @@ class HrVersion(models.Model):
         # Primes fixes
         primes = self._get_primes_fixes()
         
-        # BASE FIXE = salaire_base + prime_ancienneté
-        # Le TRSP est entièrement non-imposable → n'entre pas dans le BRUT
-        base_fixe = self.wage + prime_anciennete
+        # BASE FIXE = salaire_base + prime_ancienneté + part imposable du transport
+        base_fixe = self.wage + prime_anciennete + primes['transport_imposable']
         
         # Paramètres dichotomie optimisés
         sursalaire_min = 0.0
@@ -317,7 +314,8 @@ class HrVersion(models.Model):
     
     @api.depends('wage', 'extra_pay', 'employee_id', 'employee_id.seniority_employee',
                  'employee_id.part_igr', 'employee_id.part_cmu',
-                 'fixed_premiums_ids', 'fixed_premiums_ids.amount')
+                 'fixed_premiums_ids', 'fixed_premiums_ids.amount', 'fixed_premiums_ids.transport_excess',
+                 'company_id.bonus_transport')
     def _compute_elements_paie(self):
         """Calcule tous les éléments de paie"""
         for version in self:
@@ -338,7 +336,8 @@ class HrVersion(models.Model):
             version.brut_imposable_calcule = (
                 version.wage +
                 version.extra_pay +
-                prime_anciennete
+                prime_anciennete +
+                primes['transport_imposable']
             )
 
             version.its_calcule = version._calculer_its(

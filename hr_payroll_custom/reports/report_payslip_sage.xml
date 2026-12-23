@@ -197,7 +197,7 @@
                                     <td class="n"><span t-out="fmt(o.get_amount_rubrique('BRUT'))"/></td>
                                     <td class="n"><span t-out="fmt(o.get_amount_rubrique('NET_IMP'))"/></td>
                                     <td class="n"><span t-out="fmt(o.get_amount_rubrique('RET'))"/></td>
-                                    <td class="n"><span t-out="fmt(o.get_amount_rubrique('TTL_IMP_PART'))"/></td>
+                                    <td class="n"><span t-out="fmt(o.get_amount_rubrique('TCP_M'))"/></td>
                                     <td class="n"><span t-out="fmt(o.get_amount_rubrique('TJRPAY'))"/></td>
                                     <td class="n"><span t-out="fmt(o.get_amount_natural_advantage())"/></td>
                                     <td rowspan="2" class="net" style="font-size:15px; vertical-align:middle; text-align:right; padding-right:8px; border-top:0;">
@@ -209,7 +209,7 @@
                                     <td class="n"><span t-out="fmt(yc['BRUT'])"/></td>
                                     <td class="n"><span t-out="fmt(yc['NET_IMP'])"/></td>
                                     <td class="n"><span t-out="fmt(yc['RET'])"/></td>
-                                    <td class="n"><span t-out="fmt(yc['TTL_IMP_PART'])"/></td>
+                                    <td class="n"><span t-out="fmt(yc['TCP_M'])"/></td>
                                     <td class="n"><span t-out="fmt(o.get_amount_rubrique('TWDAYS'))"/></td>
                                     <td class="n"><span t-out="fmt(o.get_somme_natural_advantage())"/></td>
                                 </tr>

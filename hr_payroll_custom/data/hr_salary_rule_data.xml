@@ -30,7 +30,7 @@ result = categories['BASIC']
             <field name="condition_python"><![CDATA[result = '002.00' in worked_days]]></field>
             <field name="amount_select">code</field>
             <field name="amount_python_compute"><![CDATA[
-result = min((payslip.date_to - payslip.date_from).days + 1, 30)
+result = min((payslip.date_to - payslip.date_from).days + 1, payslip.contract_days)
             ]]></field>
         </record>
 
@@ -192,7 +192,7 @@ else:
         taux = 2 + int(anciennete - 2)
         if taux > 25:
             taux = 25
-    result = salaire_categoriel * (taux / 100)
+    result = salaire_categoriel * (taux / 100) * payslip.contract_days / 30
             ]]></field>
         </record>
 
@@ -247,6 +247,24 @@ result = inputs['GRATIF'].amount
             ]]></field>
         </record>
 
+        <!-- [113] TRSP_IMP - Transport imposable (excédent au plafond, doit être avant BRUT) -->
+        <record id="salary_rule_trsp_imp" model="hr.salary.rule">
+            <field name="name">Transport imposable (excédent)</field>
+            <field name="code">TRSP_IMP</field>
+            <field name="sequence">113</field>
+            <field name="struct_ids" eval="[(6, 0, [ref('structure_cdi_cdd')])]"/>
+            <field name="country_id" ref="base.ci"/>
+            <field name="category_ids" eval="[(6, 0, [ref('cat_prim')])]"/>
+            <field name="input_usage_payslip" eval="True"/>
+            <field name="condition_select">python</field>
+            <field name="condition_python"><![CDATA[result = 'TRSP_IMP' in inputs]]></field>
+            <field name="amount_select">code</field>
+            <field name="quantity">1.0</field>
+            <field name="amount_python_compute"><![CDATA[
+result = inputs['TRSP_IMP'].amount * TX if 'TRSP_IMP' in inputs else 0
+            ]]></field>
+        </record>
+
         <!-- [116] BASEH - Base horaire -->
         <record id="salary_rule_baseh" model="hr.salary.rule">
             <field name="name">Base horaire</field>
@@ -260,7 +278,8 @@ result = inputs['GRATIF'].amount
             <field name="condition_python"><![CDATA[result = bool(BASE) or bool(SURSA)]]></field>
             <field name="amount_select">code</field>
             <field name="amount_python_compute"><![CDATA[
-result = (BASE + SURSA) / 173.33
+# taux horaire d'un mois complet, même si le mois est payé au prorata
+result = (version.wage + version.extra_pay) / 173.33
             ]]></field>
         </record>
 
@@ -721,21 +740,21 @@ result = min(montant_transport, plafond_transport) * TX
             ]]></field>
         </record>
 
-        <!-- [502] TRSP_IMP - Transport imposable (excédent au plafond légal) -->
-        <record id="salary_rule_trsp_imp" model="hr.salary.rule">
-            <field name="name">Transport imposable (excédent)</field>
-            <field name="code">TRSP_IMP</field>
-            <field name="sequence">502</field>
+        <!-- [503] TRSP_EXO - Transport non imposable (excédent au plafond légal) -->
+        <record id="salary_rule_trsp_exo" model="hr.salary.rule">
+            <field name="name">Transport non imposable (excédent)</field>
+            <field name="code">TRSP_EXO</field>
+            <field name="sequence">503</field>
             <field name="struct_ids" eval="[(6, 0, [ref('structure_cdi_cdd')])]"/>
             <field name="country_id" ref="base.ci"/>
-            <field name="category_ids" eval="[(6, 0, [ref('hr_payroll.GROSS')])]"/>
+            <field name="category_ids" eval="[(6, 0, [ref('cat_indmni')])]"/>
             <field name="input_usage_payslip" eval="True"/>
             <field name="condition_select">python</field>
-            <field name="condition_python"><![CDATA[result = 'TRSP_IMP' in inputs]]></field>
+            <field name="condition_python"><![CDATA[result = 'TRSP_EXO' in inputs]]></field>
             <field name="amount_select">code</field>
             <field name="quantity">1.0</field>
             <field name="amount_python_compute"><![CDATA[
-result = inputs['TRSP_IMP'].amount * TX if 'TRSP_IMP' in inputs else 0
+result = inputs['TRSP_EXO'].amount * TX if 'TRSP_EXO' in inputs else 0
             ]]></field>
         </record>
 
@@ -1033,7 +1052,8 @@ else:
             <field name="condition_select">none</field>
             <field name="amount_select">code</field>
             <field name="amount_python_compute"><![CDATA[
-result = categories["ATR_COT_PAT "] or 0 + categories["TAX_EMP "] or 0
+# charges de la partie « retenues diverses » du bulletin ; ITS_P est dans TTL_IMP_PART
+result = categories['ATR_COT_PAT'] + categories['TAX_EMP'] - ITS_P
             ]]></field>
         </record>
 
@@ -1048,7 +1068,8 @@ result = categories["ATR_COT_PAT "] or 0 + categories["TAX_EMP "] or 0
             <field name="condition_select">none</field>
             <field name="amount_select">code</field>
             <field name="amount_python_compute"><![CDATA[
-result = categories["COT_PAT "] + categories["IMP_EMP "] + CNPS_P
+# charges de la partie « impôts » du bulletin : CNPS retraite et ITS patronal
+result = categories['COT_PAT'] + categories['IMP_EMP'] + ITS_P
             ]]></field>
         </record>
 

@@ -41,7 +41,8 @@ class InverseCalculation(models.TransientModel):
                 'struct_id': structure_salariale.id,
             }
 
-            payslip_id = payslip_obj.create(vals)
+            # le sursalaire se cherche sur un mois complet, même pour une embauche en cours de mois
+            payslip_id = payslip_obj.with_context(payslip_full_month=True).create(vals)
             extra_pay_initial = version.extra_pay
             try:
                 payslip_id.compute_sheet()

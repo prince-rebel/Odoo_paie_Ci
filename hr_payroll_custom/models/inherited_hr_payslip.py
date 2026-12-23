@@ -55,6 +55,9 @@ class HrPayslip(models.Model):
                 'slip_seniority_month': tmp.months,
             })
     mois_travailles = fields.Integer(string="Nombre de mois travaillés",compute="_compute_mois_travailles",store=True)
+    contract_days = fields.Integer("Jours sous contrat", compute='_compute_contract_days',
+                                   help="Jours payables du mois, sur 30. Inférieur à 30 pour une entrée ou une "
+                                        "sortie en cours de mois.")
     slip_seniority_year = fields.Integer("Nombre d'année", compute=_get_anciennete)  # payslip_an_anciennete
     slip_seniority_month = fields.Integer("Nombre de mois (Ancienneté)",
                                           compute=_get_anciennete)  # payslip_mois_anciennete
@@ -104,7 +107,32 @@ class HrPayslip(models.Model):
             else:
                 slip.mois_travailles = mois_bulletin
                 
-    @api.depends('version_id.fixed_premiums_ids.amount', 'version_id.fixed_premiums_ids.prime_type_id')
+    @api.depends('date_from', 'date_to', 'employee_id.version_ids.contract_date_start',
+                 'employee_id.version_ids.contract_date_end', 'employee_id.hiring_date')
+    @api.depends_context('payslip_full_month')
+    def _compute_contract_days(self):
+        """Jours du mois couverts par un contrat, sur une base de 30.
+
+        Le 30e jour est le dernier jour de la période : les mois de 28 ou 31 jours comptent aussi 30 jours,
+        et une sortie suivie d'une entrée le lendemain donne toujours 30 au total.
+        """
+        for slip in self:
+            slip.contract_days = 30
+            if self.env.context.get('payslip_full_month') or not (slip.date_from and slip.date_to):
+                continue
+            versions = slip.employee_id.sudo().with_context(active_test=False).version_ids
+            periods = {(v.contract_date_start, v.contract_date_end) for v in versions if v.contract_date_start}
+            if not periods:
+                if not slip.employee_id.hiring_date:
+                    continue
+                periods = {(slip.employee_id.hiring_date, False)}
+            days = [min(slip.date_from + relativedelta.relativedelta(days=n), slip.date_to) for n in range(29)]
+            days.append(slip.date_to)
+            slip.contract_days = sum(
+                any(start <= day and (not end or day <= end) for start, end in periods) for day in days)
+
+    @api.depends('version_id.fixed_premiums_ids.amount', 'version_id.fixed_premiums_ids.prime_type_id',
+                 'version_id.fixed_premiums_ids.transport_excess', 'contract_days')
     def _compute_input_line_ids(self):
         """Ajoute au bulletin une entrée par prime fixe du dossier employé."""
         super()._compute_input_line_ids()
@@ -119,8 +147,9 @@ class HrPayslip(models.Model):
     def _get_fixed_premium_input_vals(self):
         """Valeurs des entrées issues des primes fixes.
 
-        La règle TRSP lit elle-même la prime de transport, plafonnée au montant légal ;
-        seul l'excédent imposable passe par une entrée (TRSP_IMP).
+        La règle TRSP lit elle-même la prime de transport, plafonnée au montant légal. L'excédent passe
+        par une entrée selon le choix fait sur la prime : TRSP_IMP (imposé), TRSP_EXO (sans impôt) ou aucune.
+        Les règles système appliquent déjà le prorata des jours ; les autres primes le reçoivent ici.
         """
         self.ensure_one()
         vals_list = []
@@ -130,10 +159,13 @@ class HrPayslip(models.Model):
             rule = premium.prime_type_id.salary_rule_id
             name, amount = premium.prime_type_id.name, premium.amount
             if premium.prime_type_id.code == 'TRSP':
-                rule = self.env.ref('hr_payroll_custom.salary_rule_trsp_imp')
-                name, amount = rule.name, premium.amount - ceiling
-                if amount <= 0:
+                if premium.transport_excess == 'unpaid' or premium.amount <= ceiling:
                     continue
+                rule = self.env.ref('hr_payroll_custom.salary_rule_trsp_imp' if premium.transport_excess == 'taxed'
+                                    else 'hr_payroll_custom.salary_rule_trsp_exo')
+                name, amount = rule.name, premium.amount - ceiling
+            elif not premium.prime_type_id.is_system:
+                amount = round(amount * self.contract_days / 30)
             if rule and rule in structure_rules:
                 vals_list.append({
                     'name': name,
@@ -241,7 +273,7 @@ class HrPayslip(models.Model):
         lines = slips.mapped('line_ids')
         return {
             code: sum(lines.filtered(lambda l, c=code: l.code == c).mapped('total'))
-            for code in ('BRUT', 'NET_IMP', 'RET', 'TTL_IMP_PART')
+            for code in ('BRUT', 'NET_IMP', 'RET', 'TCP_M')
         }
 
     def get_gross_data(self):
@@ -364,7 +396,7 @@ class HrPayslip(models.Model):
         for rec in self:
             vals_tt = {
                 'total_employee': '{0:,.0f}'.format(int(rec.get_amount_rubrique('RET'))).replace(',', ' '),
-                'total_employer': '{0:,.0f}'.format(int(rec.get_amount_rubrique('TTL_IMP_PART'))).replace(',', ' ')
+                'total_employer': '{0:,.0f}'.format(round(rec.get_amount_rubrique('TTL_IMP_PART'))).replace(',', ' ')
             }
             data.append(vals_tt)
         return data
@@ -441,7 +473,7 @@ class HrPayslip(models.Model):
         for rec in self:
             vals_tvd = {
                 'total_employee': '{0:,.0f}'.format(int(rec.get_amount_rubrique('RET_DIV'))).replace(',', ' '),
-                'total_employer': '{0:,.0f}'.format(int(rec.get_amount_rubrique('TTL_COT_PART'))).replace(',', ' ')
+                'total_employer': '{0:,.0f}'.format(round(rec.get_amount_rubrique('TTL_COT_PART'))).replace(',', ' ')
             }
             data.append(vals_tvd)
         return data
@@ -765,14 +797,14 @@ class HrPayslip(models.Model):
                     rec.number_remaining_days_leave = line.number_days_off
 
     def _get_worked_day_lines(self, *args, **kwargs):
-        """Le mois de présence est payé sur une base fixe de 30 jours et 173,33 heures."""
+        """Le mois est payé sur 30 jours et 173,33 heures, au prorata des jours sous contrat."""
         lines = super()._get_worked_day_lines(*args, **kwargs)
         attendance_types = self.env['hr.work.entry.type'].search([('code', '=', ATTENDANCE_CODE)])
         attendance_lines = [line for line in lines if line['work_entry_type_id'] in attendance_types.ids]
         for index, line in enumerate(attendance_lines):
             # plusieurs lignes si le dossier change en cours de mois : le forfait ne compte qu'une fois
-            line['number_of_days'] = 0.0 if index else 30.0
-            line['number_of_hours'] = 0.0 if index else 173.33
+            line['number_of_days'] = 0.0 if index else self.contract_days
+            line['number_of_hours'] = 0.0 if index else round(173.33 * self.contract_days / 30, 2)
         return lines
 
 

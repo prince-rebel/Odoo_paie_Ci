@@ -37,6 +37,8 @@
                                 <field name="prime_type_id" string="Prime" options="{'no_quick_create': True}"/>
                                 <field name="is_taxable" string="Imposable" readonly="1"/>
                                 <field name="amount"/>
+                                <field name="is_transport" column_invisible="1"/>
+                                <field name="transport_excess" invisible="not is_transport"/>
                             </list>
                         </field>
                     </page>
