@@ -39,7 +39,7 @@ class CmuMonthly(models.Model):
                             'birthday_beneficiary': emp.birthday,
                         }
                         data.append(val)
-                        if emp.marital == 'married':
+                        if emp.marital == 'married' and not emp.spouse_employed:
                             val = {
                                 'cmu_monthly_id': rec.id,
                                 'identification_cnps': emp.identification_cnps,
@@ -57,7 +57,8 @@ class CmuMonthly(models.Model):
                             }
                             data.append(val)
                         if emp.childrens_ids:
-                            for enf in emp.childrens_ids:
+                            for enf in emp.childrens_ids.filtered(
+                                    lambda c: c.disabled or c.age <= rec.company_id.max_age_child_social):
                                 val = {
                                     'cmu_monthly_id': rec.id,
                                     'identification_cnps': emp.identification_cnps,

@@ -9,13 +9,6 @@ _logger = logging.getLogger(__name__)
 class HrEmployee(models.Model):
     _inherit = 'hr.employee'
 
-    part_cmu = fields.Integer(
-        "Nombre de part CMU",
-        compute="_get_nb_part_cmu",
-        store=True,
-        tracking=True
-    )
-
     # Champs related vers hr.version pour affichage dans le formulaire employé
     net_souhaite = fields.Float(
         related='version_id.net_souhaite', readonly=False, store=False,
@@ -35,14 +28,6 @@ class HrEmployee(models.Model):
     cmu_calcule = fields.Float(
         related='version_id.cmu_calcule', readonly=True, store=False,
         string='CMU Calculée')
-
-    @api.depends('marital', 'total_children')
-    def _get_nb_part_cmu(self):
-        for emp in self:
-            nb = emp.total_children + 1
-            if emp.marital == "married":
-                nb += 1
-            emp.part_cmu = nb
 
     def action_calculer_sursalaire(self):
         self.ensure_one()
@@ -135,18 +120,9 @@ class HrVersion(models.Model):
         return round(max(0, its_brut - reduction), 0)
     
     def _get_montant_cmu(self, employee):
-        """Calcule le montant CMU déduit du salaire employé.
-        Correspond exactement à la règle CMU du CDI/CDD :
-        - supported_fifty  → part_cmu × 500 (l'employé paie la moitié)
-        - tous les autres  → 0 (l'employeur prend en charge ou pas de déduction salariale)
-        """
-        if not employee:
-            return 0
-        cmu_contributor = getattr(employee, 'cmu_contributor', 'full_contribution')
-        if cmu_contributor == 'supported_fifty':
-            return 500
-        return 0
-    
+        """Part salariale de la CMU, la même que sur le bulletin."""
+        return employee.cmu_employee_amount if employee else 0
+
     def _get_primes_fixes(self, worked_days=30):
         """Récupère les primes fixes du contrat.
 
@@ -196,7 +172,7 @@ class HrVersion(models.Model):
         FORMULE CORRECTE selon vos règles :
         1. BRUT_IMPOSABLE = BASE + SURSA + PANC + transport_imposable + autres primes imposables
         2. ITS = calculé sur BRUT_IMPOSABLE
-        3. CNPS = 6.3% sur min(BRUT_IMPOSABLE, 3375000)
+        3. CNPS = 6.3% sur le brut imposable, dans la limite du plafond de la société
         4. RET = ITS + CNPS
         5. BRUT_TOTAL = BRUT_IMPOSABLE + transport_non_imposable + autres primes non imposables
         6. NET_PAIE = BRUT_TOTAL - RET - assurance_maladie
@@ -206,7 +182,7 @@ class HrVersion(models.Model):
         its = self._calculer_its(brut_imposable, employee.part_igr)
         
         # 2. CNPS salariale 6.3%
-        base_cnps = min(brut_imposable, 3375000)
+        base_cnps = min(brut_imposable, self.company_id.max_cnps_tax_base)
         cnps = round(base_cnps * 0.063, 0)
         
         # 3. Total retenues fiscales et sociales
@@ -320,10 +296,10 @@ class HrVersion(models.Model):
         return int(round(best_sursalaire))
     
     @api.depends('wage', 'extra_pay', 'employee_id', 'employee_id.seniority_employee',
-                 'employee_id.part_igr', 'employee_id.part_cmu',
+                 'employee_id.part_igr', 'employee_id.cmu_employee_amount',
                  'fixed_premiums_ids', 'fixed_premiums_ids.amount', 'fixed_premiums_ids.transport_excess',
                  'fixed_premiums_ids.prime_type_id.is_taxable',
-                 'company_id.bonus_transport')
+                 'company_id.bonus_transport', 'company_id.max_cnps_tax_base')
     def _compute_elements_paie(self):
         """Calcule tous les éléments de paie"""
         for version in self:
@@ -354,7 +330,7 @@ class HrVersion(models.Model):
                 employee.part_igr
             )
 
-            base_cnps = min(version.brut_imposable_calcule, 3375000)
+            base_cnps = min(version.brut_imposable_calcule, version.company_id.max_cnps_tax_base)
             version.cnps_calcule = round(base_cnps * 0.063, 0)
 
             version.cmu_calcule = (
@@ -460,7 +436,7 @@ class HrVersion(models.Model):
         )
         
         its = self._calculer_its(brut_imposable, employee.part_igr)
-        cnps = round(min(brut_imposable, 3375000) * 0.063, 0)
+        cnps = round(min(brut_imposable, self.company_id.max_cnps_tax_base) * 0.063, 0)
         cmu = primes['cmu'] if primes['cmu'] > 0 else self._get_montant_cmu(employee)
         transport_ni = primes['transport_non_imposable']
         assurance = primes['assurance']
@@ -476,12 +452,10 @@ class HrVersion(models.Model):
         if hasattr(employee, 'cmu_contributor'):
             if employee.cmu_contributor == 'do_not_contribute':
                 cmu_info = " (Ne cotise pas)"
-            elif employee.cmu_contributor == 'supported_fifty':
-                cmu_info = f" ({employee.part_cmu} parts × 500)"
             elif employee.cmu_contributor == 'fully_supported':
                 cmu_info = " (Prise en charge totale)"
             else:
-                cmu_info = f" ({employee.part_cmu} parts × 500)"
+                cmu_info = f" ({employee.part_cmu} parts à 50 %)"
         
         message = f"""
 ╔════════════════════════════════════════════════════╗

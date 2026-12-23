@@ -251,7 +251,9 @@ class Statement301(models.Model):
             self.total_amount_tp = total_amount_tp
             self.total_amount_af = total_amount_af
             self.total_payroll = total_total_gross
-            self.exercise_contribution = int(total_total_gross * 0.012)
+            self.exercise_contribution = int(sum(
+                line.total_gross * (0.104 if line.employee_id.nature_employe == 'expat' else 0.012)
+                for line in self.line_ids))
 
     @api.depends('line_ids')
     def get_headcount_by_category(self):

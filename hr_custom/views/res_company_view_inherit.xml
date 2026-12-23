@@ -20,6 +20,9 @@
                         </group>
                         <group col="4" string="Autres informations">
                             <field name="retirement_age"/>
+                            <field name="max_age_child"/>
+                            <field name="max_age_child_certificat"/>
+                            <field name="max_age_child_social"/>
                         </group>
 
                     </page>

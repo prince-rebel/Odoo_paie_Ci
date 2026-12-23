@@ -64,14 +64,20 @@
                         invisible="marital != 'married'"/>
                 </field>
                 <field name="num_cmu_conjoint" position="after">
-                    <field name="part_igr" readonly="0"/>
-                    <field name="part_cmu" readonly="0"/>
+                    <field name="spouse_employed" invisible="marital != 'married'"/>
+                    <field name="extra_half_part" invisible="marital == 'married' or children"/>
+                    <field name="part_igr"/>
+                    <field name="part_cmu"/>
+                    <field name="cmu_extra_children" invisible="not cmu_extra_children"/>
                 </field>
                 <xpath expr="//field[@name='children']" position="attributes">
                     <attribute name="string">Nombre d'enfants (Part IGR)</attribute>
                 </xpath>
                 <field name="children" position="before">
                     <field name="total_children"/>
+                </field>
+                <field name="children" position="after">
+                    <field name="disabled_children" invisible="not children"/>
                 </field>
                 <field name="job_id" position="before">
                     <field name="nature_employe"/>

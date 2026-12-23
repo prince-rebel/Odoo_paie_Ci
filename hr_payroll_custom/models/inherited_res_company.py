@@ -5,11 +5,13 @@ from odoo import fields, models, api
 class ResCompany(models.Model):
     _inherit = 'res.company'
 
-    max_cnps_tax_base = fields.Float("Plafond regime de retraite mensuel", default=3354000,
-                                     help="Plafond du regime de la CNPS est de 3.354.000 FCFA par défaut")
+    max_cnps_tax_base = fields.Float("Plafond regime de retraite mensuel", default=3375000,
+                                     help="Plafond du regime de la CNPS est de 3.375.000 FCFA (45 fois le SMIG). Utilisé par les bulletins et les déclarations")
     max_other_tax_base = fields.Float("Plafond regime autres contributions", default=75000,
                                       help="Plafond du regime des autres contributions est de 75.000 FCFA par défaut")
-    work_accident_rate = fields.Float('Taux accident de travail', default=2.0)  # taux_accident_travail
+    work_accident_rate = fields.Float('Taux accident de travail', default=2.0,
+                                      help="De 2 à 5 % selon l'activité : reprendre le taux notifié par la CNPS à la "
+                                           "société. Utilisé par les bulletins et les déclarations.")
     family_benefit_rate = fields.Float('Taux prestation familiale', default=5.0)  # taux_prestation_familiale
     maternity_insurance_rate = fields.Float('Taux assurance maternité', default=0.75)  # taux_assurance_mater
     local_employee_cnps_rate = fields.Float('Taux CNPS employé local', default=6.30)  # taux_cnps_employee_local

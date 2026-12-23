@@ -33,6 +33,9 @@
 
                             <group>
                                 <field name="version_id" readonly="1"/>
+                                <field name="notice_category" readonly="state == 'validate'"/>
+                                <field name="notice_disability" readonly="state == 'validate'"/>
+                                <field name="notice_due" readonly="state == 'validate'"/>
                                 <field name="estimated_departure_date" readonly="1"/>
                                 <field name="seniority" readonly="1"/>
                                 <field name="motif_fin_contract_id" required="True" readonly="state == 'validate'"/>

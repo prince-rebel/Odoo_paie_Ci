@@ -17,6 +17,8 @@
                             <field name="num_cmu"/>
                             <field name="age"/>
                             <field name="gender"/>
+                            <field name="study_certificate"/>
+                            <field name="disabled"/>
                         </group>
                     </sheet>
                 </form>
@@ -35,6 +37,8 @@
                     <field name="num_cmu"/>
                     <field name="age"/>
                     <field name="gender"/>
+                    <field name="study_certificate"/>
+                    <field name="disabled"/>
                 </list>
             </field>
         </record>

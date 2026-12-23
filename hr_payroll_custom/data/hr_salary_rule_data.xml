@@ -461,23 +461,25 @@ result = max(0, result1 - reduction)
             <field name="condition_select">none</field>
             <field name="quantity">1.0</field>
             <field name="amount_select">percentage</field>
-            <field name="amount_percentage_base">min(BRUT,3375000)</field>
+            <field name="amount_percentage_base">min(BRUT, company.max_cnps_tax_base)</field>
             <field name="amount_percentage">6.3</field>
         </record>
 
-        <!-- [702] ITS_P - ITS Patronale (1,2% du brut imposable) — doit être après BRUT (seq 300) -->
+        <!-- [702] ITS_P - ITS Patronale (1,2% du brut imposable, 10,4% pour un expatrié) — doit être après BRUT (seq 300) -->
         <record id="salary_rule_its_p" model="hr.salary.rule">
-            <field name="name">ITS Patronale (1,2%)</field>
+            <field name="name">ITS Patronale</field>
             <field name="code">ITS_P</field>
             <field name="sequence">702</field>
             <field name="struct_ids" eval="[(6, 0, [ref('structure_cdi_cdd')])]"/>
             <field name="country_id" ref="base.ci"/>
             <field name="category_ids" eval="[(6, 0, [ref('cat_imp_emp')])]"/>
             <field name="condition_select">none</field>
-            <field name="amount_select">percentage</field>
-            <field name="amount_percentage_base">BRUT</field>
-            <field name="amount_percentage">1.2</field>
-            <field name="quantity">1.0</field>
+            <field name="amount_select">code</field>
+            <field name="amount_python_compute"><![CDATA[
+# contribution nationale 1,2 % pour tous, plus 9,2 % de contribution employeur pour un expatrié
+result = BRUT
+result_rate = 10.4 if employee.nature_employe == 'expat' else 1.2
+            ]]></field>
             <field name="appears_on_payslip">never</field>
         </record>
 
@@ -541,10 +543,8 @@ if not payslip.payable_days and not BRUT:
     result = 0  # mois entier sans salaire : pas de CMU
 elif inputs.get('CMU') and inputs.get('CMU').amount != 0:
     result = inputs['CMU'].amount
-elif employee.cmu_contributor == 'supported_fifty':
-    result = 500
 else:
-    result = 0
+    result = employee.cmu_employee_amount
             ]]></field>
         </record>
 
@@ -561,7 +561,7 @@ else:
             <field name="condition_select">none</field>
             <field name="quantity">1.0</field>
             <field name="amount_select">percentage</field>
-            <field name="amount_percentage_base">max(75000, min(BRUT, 3375000))</field>
+            <field name="amount_percentage_base">max(75000, min(BRUT, company.max_cnps_tax_base))</field>
             <field name="amount_percentage">7.7</field>
         </record>
 
@@ -575,9 +575,11 @@ else:
             <field name="category_ids" eval="[(6, 0, [ref('other_coti_employ')])]"/>
             <field name="condition_select">none</field>
             <field name="quantity">1.0</field>
-            <field name="amount_select">percentage</field>
-            <field name="amount_percentage_base">75000</field>
-            <field name="amount_percentage">3.0</field>
+            <field name="amount_select">code</field>
+            <field name="amount_python_compute"><![CDATA[
+result = company.max_other_tax_base
+result_rate = company.work_accident_rate
+            ]]></field>
         </record>
 
         <!-- [422] PF - Prestations familiales -->
@@ -1028,12 +1030,8 @@ if not payslip.payable_days and not BRUT:
     result = 0  # mois entier sans salaire : pas de CMU
 elif 'CMU' in inputs and inputs['CMU'].amount != 0:
     result = inputs['CMU'].amount
-elif employee.cmu_contributor == 'supported_fifty':
-    result = employee.part_cmu * 500
-elif employee.cmu_contributor == 'fully_supported':
-    result = employee.part_cmu * 1000
 else:
-    result = 0
+    result = employee.cmu_employer_amount
             ]]></field>
         </record>
 
@@ -1048,7 +1046,7 @@ else:
             <field name="condition_select">none</field>
             <field name="quantity">1.0</field>
             <field name="amount_select">percentage</field>
-            <field name="amount_percentage_base">min(BRUT,3375000)</field>
+            <field name="amount_percentage_base">min(BRUT, company.max_cnps_tax_base)</field>
             <field name="amount_percentage">7.7</field>
         </record>
 
