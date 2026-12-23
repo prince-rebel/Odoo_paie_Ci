@@ -61,7 +61,7 @@ odoo-bin -d <database> -i hr_custom,hr_holidays_custom,hr_payroll_custom,payroll
 - L'allocation de congés demande de cocher les règles concernées (« utilisée pour le calcul des congés ») ; le livre de paie demande de cocher les règles à afficher.
 - Transport : la part au-delà du plafond de la société se règle sur la prime de l'employé (payée et imposée par défaut, payée sans impôt, ou non payée).
 - Entrée ou sortie en cours de mois : paie au prorata des jours sous contrat, sur 30, d'après les dates de contrat.
-- Absences : la déduction suit le « Taux de rémunération » du type d'absence (0 % = tout est déduit, 100 % = rien, 50 % = la moitié). Un jour calendaire d'absence vaut un trentième. L'absence doit être approuvée avant la création du bulletin. Les congés payés (`CONG`) gardent leur propre calcul.
+- Absences : la déduction suit le « Taux de rémunération » du type d'absence (0 % = tout est déduit, 100 % = rien, 50 % = la moitié). Un jour calendaire d'absence vaut un trentième. L'absence doit être approuvée avant la création du bulletin. Un mois entier sans salaire ne retient pas la CMU. Les congés payés (`CONG`) gardent leur propre calcul.
 - Chaque société doit avoir sa « date de mise en service du système ».
 - `l10n_ci_liasse_fiscale` n'est pas adapté à Odoo 20.
 - Testé sur Odoo 20 Community avec une simulation du module Paie. À valider sur une base de développement Odoo.sh avec la Paie Enterprise avant toute mise en production.

@@ -530,7 +530,9 @@ result = payslip.mois_travailles *RET
             <field name="condition_select">none</field>
             <field name="amount_select">code</field>
             <field name="amount_python_compute"><![CDATA[
-if inputs.get('CMU') and inputs.get('CMU').amount != 0:
+if not payslip.payable_days and not BRUT:
+    result = 0  # mois entier sans salaire : pas de CMU
+elif inputs.get('CMU') and inputs.get('CMU').amount != 0:
     result = inputs['CMU'].amount
 elif employee.cmu_contributor == 'supported_fifty':
     result = 500
@@ -1015,7 +1017,9 @@ result = round(NET_PAIE) - categories['COT_SAL'] + categories['INDMNI'] + divers
             <field name="condition_select">none</field>
             <field name="amount_select">code</field>
             <field name="amount_python_compute"><![CDATA[
-if 'CMU' in inputs and inputs['CMU'].amount != 0:
+if not payslip.payable_days and not BRUT:
+    result = 0  # mois entier sans salaire : pas de CMU
+elif 'CMU' in inputs and inputs['CMU'].amount != 0:
     result = inputs['CMU'].amount
 elif employee.cmu_contributor == 'supported_fifty':
     result = employee.part_cmu * 500
