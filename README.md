@@ -65,6 +65,7 @@ odoo-bin -d <database> -i hr_custom,hr_holidays_custom,hr_payroll_custom,payroll
 - L'allocation de congés demande de cocher les règles concernées (« utilisée pour le calcul des congés ») ; le livre de paie demande de cocher les règles à afficher.
 - Transport : la part au-delà du plafond de la société se règle sur la prime de l'employé (payée et imposée par défaut, payée sans impôt, ou non payée).
 - Entrée ou sortie en cours de mois : paie au prorata des jours sous contrat, sur 30, d'après les dates de contrat.
+- Dans une règle salariale, utiliser `payslip.get_prorata()` pour la part du mois payée. L'ancienne règle `TX` est archivée : la Paie arrondit chaque ligne au franc et 0,5 devenait 1.
 - Taux d'accident du travail : à saisir dans la fiche de chaque société (2 % par défaut, de 2 à 5 % selon la notification de la CNPS). Le bulletin et la déclaration utilisent ce réglage, comme pour le plafond de retraite (3 375 000 FCFA).
 - ITS patronal : 1,2 % pour un salarié local, 10,4 % si la « Nature de l'employé » est Expatrié.
 - CMU : 1 000 FCFA par personne, moitié salarié et moitié employeur, pour le salarié, son conjoint sans emploi et six enfants de moins de 21 ans. Les enfants suivants sont payés en entier par le salarié. Cocher « Conjoint(e) avec emploi » pour ne pas compter le conjoint.

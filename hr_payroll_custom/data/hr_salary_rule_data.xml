@@ -119,11 +119,13 @@ result = min((payslip.date_to - payslip.date_from).days + 1, payslip.payable_day
             <field name="quantity">1.0</field>
         </record>
 
-        <!-- [98] TX - Taux -->
+        <!-- [98] TX - Taux. Archivée : la Paie arrondit chaque ligne au franc, un taux de 0,5 devenait 1.
+             Les règles utilisent payslip.get_prorata(). -->
         <record id="salary_rule_tx" model="hr.salary.rule">
             <field name="name">Taux</field>
             <field name="code">TX</field>
             <field name="sequence">98</field>
+            <field name="active" eval="False"/>
             <field name="struct_ids" eval="[(6, 0, [ref('structure_cdi_cdd')])]"/>
             <field name="country_id" ref="base.ci"/>
             <field name="category_ids" eval="[(6, 0, [ref('taux')])]"/>
@@ -147,7 +149,7 @@ result = min(1.00 * nb_jours / 30, 1.0)
             <field name="amount_select">percentage</field>
             <field name="amount_percentage_base">version.wage</field>
             <field name="amount_percentage">100.0</field>
-            <field name="quantity">TX</field>
+            <field name="quantity">payslip.get_prorata()</field>
         </record>
 
         <!-- [101] SURSA - Sursalaire -->
@@ -162,7 +164,7 @@ result = min(1.00 * nb_jours / 30, 1.0)
             <field name="amount_select">percentage</field>
             <field name="amount_percentage_base">version.extra_pay</field>
             <field name="amount_percentage">100.0</field>
-            <field name="quantity">TX</field>
+            <field name="quantity">payslip.get_prorata()</field>
         </record>
 
         <!-- [102] PANC - Primes d'anciennété -->
@@ -286,7 +288,7 @@ result_rate = 3
             <field name="amount_select">code</field>
             <field name="quantity">1.0</field>
             <field name="amount_python_compute"><![CDATA[
-result = inputs['TRSP_IMP'].amount * TX if 'TRSP_IMP' in inputs else 0
+result = inputs['TRSP_IMP'].amount * payslip.get_prorata() if 'TRSP_IMP' in inputs else 0
             ]]></field>
         </record>
 
@@ -675,7 +677,7 @@ result_name = inputs['RET_SAL'].name
             <field name="condition_python"><![CDATA[result = 'ASM' in inputs]]></field>
             <field name="amount_select">code</field>
             <field name="amount_python_compute"><![CDATA[
-result = inputs['ASM'].amount * TX if 'ASM' in inputs else 0
+result = inputs['ASM'].amount * payslip.get_prorata() if 'ASM' in inputs else 0
             ]]></field>
         </record>
 
@@ -692,7 +694,7 @@ result = inputs['ASM'].amount * TX if 'ASM' in inputs else 0
             <field name="condition_python"><![CDATA[result = 'AVS' in inputs]]></field>
             <field name="amount_select">code</field>
             <field name="amount_python_compute"><![CDATA[
-result = inputs['AVS'].amount * TX if 'AVS' in inputs else 0
+result = inputs['AVS'].amount * payslip.get_prorata() if 'AVS' in inputs else 0
             ]]></field>
         </record>
 
@@ -709,7 +711,7 @@ result = inputs['AVS'].amount * TX if 'AVS' in inputs else 0
             <field name="condition_python"><![CDATA[result = inputs['DEJAP'] if 'DEJAP' in inputs else 0]]></field>
             <field name="amount_select">code</field>
             <field name="amount_python_compute"><![CDATA[
-result = inputs['DEJAP'].amount * TX
+result = inputs['DEJAP'].amount * payslip.get_prorata()
             ]]></field>
         </record>
 
@@ -765,7 +767,7 @@ result_name = rds.name if rds else ''
 primes_transport = version.fixed_premiums_ids.filtered(lambda p: p.prime_type_id.code == 'TRSP')
 plafond_transport = company.bonus_transport or 30000
 montant_transport = sum(primes_transport.mapped('amount')) or plafond_transport
-result = min(montant_transport, plafond_transport) * TX
+result = min(montant_transport, plafond_transport) * payslip.get_prorata()
             ]]></field>
         </record>
 
@@ -783,7 +785,7 @@ result = min(montant_transport, plafond_transport) * TX
             <field name="amount_select">code</field>
             <field name="quantity">1.0</field>
             <field name="amount_python_compute"><![CDATA[
-result = inputs['TRSP_EXO'].amount * TX if 'TRSP_EXO' in inputs else 0
+result = inputs['TRSP_EXO'].amount * payslip.get_prorata() if 'TRSP_EXO' in inputs else 0
             ]]></field>
         </record>
 
@@ -799,7 +801,7 @@ result = inputs['TRSP_EXO'].amount * TX if 'TRSP_EXO' in inputs else 0
             <field name="condition_python"><![CDATA[result = inputs['RES'] if 'RES' in inputs else 0]]></field>
             <field name="amount_select">code</field>
             <field name="amount_python_compute"><![CDATA[
-result = inputs['RES'].amount * TX
+result = inputs['RES'].amount * payslip.get_prorata()
             ]]></field>
         </record>
 
@@ -816,7 +818,7 @@ result = inputs['RES'].amount * TX
             <field name="condition_python"><![CDATA[result = inputs['CM'] if 'CM' in inputs else 0]]></field>
             <field name="amount_select">code</field>
             <field name="amount_python_compute"><![CDATA[
-result = inputs['CM'].amount * TX
+result = inputs['CM'].amount * payslip.get_prorata()
             ]]></field>
         </record>
 
@@ -833,7 +835,7 @@ result = inputs['CM'].amount * TX
             <field name="condition_python"><![CDATA[result = inputs['RS'] if 'RS' in inputs else 0]]></field>
             <field name="amount_select">code</field>
             <field name="amount_python_compute"><![CDATA[
-result = inputs['RS'].amount * TX
+result = inputs['RS'].amount * payslip.get_prorata()
             ]]></field>
         </record>
 
@@ -850,7 +852,7 @@ result = inputs['RS'].amount * TX
             <field name="condition_python"><![CDATA[result = inputs['PDS'] if 'PDS' in inputs else 0]]></field>
             <field name="amount_select">code</field>
             <field name="amount_python_compute"><![CDATA[
-result = inputs['PDS'].amount * TX
+result = inputs['PDS'].amount * payslip.get_prorata()
             ]]></field>
         </record>
 
@@ -867,7 +869,7 @@ result = inputs['PDS'].amount * TX
             <field name="condition_python"><![CDATA[result = inputs['PDP'] if 'PDP' in inputs else 0]]></field>
             <field name="amount_select">code</field>
             <field name="amount_python_compute"><![CDATA[
-result = inputs['PDP'].amount * TX
+result = inputs['PDP'].amount * payslip.get_prorata()
             ]]></field>
         </record>
 
@@ -884,7 +886,7 @@ result = inputs['PDP'].amount * TX
             <field name="condition_python"><![CDATA[result = inputs['LOG'] if 'LOG' in inputs else 0]]></field>
             <field name="amount_select">code</field>
             <field name="amount_python_compute"><![CDATA[
-result = inputs['LOG'].amount * TX
+result = inputs['LOG'].amount * payslip.get_prorata()
             ]]></field>
         </record>
 
@@ -901,7 +903,7 @@ result = inputs['LOG'].amount * TX
             <field name="condition_python"><![CDATA[result = inputs['PCAISSE'] if 'PCAISSE' in inputs else 0]]></field>
             <field name="amount_select">code</field>
             <field name="amount_python_compute"><![CDATA[
-result = inputs['PCAISSE'].amount * TX
+result = inputs['PCAISSE'].amount * payslip.get_prorata()
             ]]></field>
         </record>
 
