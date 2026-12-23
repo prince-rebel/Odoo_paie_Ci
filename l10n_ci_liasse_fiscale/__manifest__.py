@@ -26,5 +26,7 @@ Liasse Fiscale DGI Côte d'Ivoire — SYSCOHADA révisé
         'views/l10n_ci_reports_menus.xml',
     ],
     'auto_install': False,
+    # pas encore adapté à Odoo 20 : son échec bloque l'installation des autres modules sur Odoo.sh
+    'installable': False,
     'license': 'OEEL-1',
 }
