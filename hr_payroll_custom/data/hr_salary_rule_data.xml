@@ -30,7 +30,7 @@ result = categories['BASIC']
             <field name="condition_python"><![CDATA[result = '002.00' in worked_days]]></field>
             <field name="amount_select">code</field>
             <field name="amount_python_compute"><![CDATA[
-result = min((payslip.date_to - payslip.date_from).days + 1, payslip.contract_days)
+result = min((payslip.date_to - payslip.date_from).days + 1, payslip.payable_days)
             ]]></field>
         </record>
 
@@ -192,7 +192,7 @@ else:
         taux = 2 + int(anciennete - 2)
         if taux > 25:
             taux = 25
-    result = salaire_categoriel * (taux / 100) * payslip.contract_days / 30
+    result = salaire_categoriel * (taux / 100) * payslip.payable_days / 30
             ]]></field>
         </record>
 

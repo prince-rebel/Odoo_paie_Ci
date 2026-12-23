@@ -55,9 +55,9 @@ class HrPayslip(models.Model):
                 'slip_seniority_month': tmp.months,
             })
     mois_travailles = fields.Integer(string="Nombre de mois travaillés",compute="_compute_mois_travailles",store=True)
-    contract_days = fields.Integer("Jours sous contrat", compute='_compute_contract_days',
-                                   help="Jours payables du mois, sur 30. Inférieur à 30 pour une entrée ou une "
-                                        "sortie en cours de mois.")
+    payable_days = fields.Float("Jours payés", compute='_compute_payable_days', store=True, digits=(16, 2),
+                                help="Jours payés du mois, sur 30. Inférieur à 30 pour une entrée ou une sortie en "
+                                     "cours de mois, ou une absence non payée.")
     slip_seniority_year = fields.Integer("Nombre d'année", compute=_get_anciennete)  # payslip_an_anciennete
     slip_seniority_month = fields.Integer("Nombre de mois (Ancienneté)",
                                           compute=_get_anciennete)  # payslip_mois_anciennete
@@ -107,32 +107,84 @@ class HrPayslip(models.Model):
             else:
                 slip.mois_travailles = mois_bulletin
                 
-    @api.depends('date_from', 'date_to', 'employee_id.version_ids.contract_date_start',
-                 'employee_id.version_ids.contract_date_end', 'employee_id.hiring_date')
-    @api.depends_context('payslip_full_month')
-    def _compute_contract_days(self):
-        """Jours du mois couverts par un contrat, sur une base de 30.
+    @api.depends('employee_id', 'version_id', 'date_from', 'date_to')
+    def _compute_payable_days(self):
+        """Jours payés du mois, sur une base de 30 : jours sous contrat moins absences non payées.
 
-        Le 30e jour est le dernier jour de la période : les mois de 28 ou 31 jours comptent aussi 30 jours,
-        et une sortie suivie d'une entrée le lendemain donne toujours 30 au total.
+        Calculés en même temps que les jours travaillés, pour que toutes les lignes du bulletin
+        utilisent le même nombre de jours.
         """
         for slip in self:
-            slip.contract_days = 30
-            if self.env.context.get('payslip_full_month') or not (slip.date_from and slip.date_to):
+            if slip.state != 'draft':
                 continue
-            versions = slip.employee_id.sudo().with_context(active_test=False).version_ids
-            periods = {(v.contract_date_start, v.contract_date_end) for v in versions if v.contract_date_start}
-            if not periods:
-                if not slip.employee_id.hiring_date:
-                    continue
-                periods = {(slip.employee_id.hiring_date, False)}
+            if self.env.context.get('payslip_full_month') or not (slip.date_from and slip.date_to):
+                slip.payable_days = 30
+                continue
+            covered = slip._get_contract_dates()
+            # Le 30e jour est le dernier jour de la période : les mois de 28 ou 31 jours comptent aussi 30 jours,
+            # et une sortie suivie d'une entrée le lendemain donne toujours 30 au total.
             days = [min(slip.date_from + relativedelta.relativedelta(days=n), slip.date_to) for n in range(29)]
             days.append(slip.date_to)
-            slip.contract_days = sum(
-                any(start <= day and (not end or day <= end) for start, end in periods) for day in days)
+            contract_days = sum(day in covered for day in days)
+            absent, unpaid = slip._get_absent_days(covered)
+            if absent:
+                # Un jour d'absence vaut un trentième. Au-delà de la moitié du mois, on compte plutôt les jours
+                # restants : une absence sur tout le mois vaut 30 jours, même en février.
+                absent_base = absent
+                if absent > len(covered) / 2:
+                    absent_base = contract_days - min(len(covered) - absent, contract_days)
+                unpaid = absent_base * unpaid / absent
+            slip.payable_days = round(max(contract_days - unpaid, 0), 2)
+
+    def _get_contract_dates(self):
+        """Dates de la période couvertes par un contrat."""
+        self.ensure_one()
+        dates = {self.date_from + relativedelta.relativedelta(days=n)
+                 for n in range((self.date_to - self.date_from).days + 1)}
+        employee = self.employee_id.sudo().with_context(active_test=False)
+        periods = {(v.contract_date_start, v.contract_date_end) for v in employee.version_ids if v.contract_date_start}
+        if not periods and employee.hiring_date:
+            periods = {(employee.hiring_date, False)}
+        if not periods:
+            return dates
+        return {day for day in dates if any(start <= day and (not end or day <= end) for start, end in periods)}
+
+    def _get_absent_days(self, dates):
+        """Jours calendaires d'absence parmi `dates` pour les absences non payées en entier, et part non payée.
+
+        Le réglage est le taux de rémunération du type d'absence : 100 % ne déduit rien, 0 % déduit tout,
+        50 % déduit la moitié. Les congés payés sont exclus : ils ont leur propre allocation.
+        """
+        self.ensure_one()
+        leaves = self.env['hr.leave'].sudo().search([
+            ('employee_id', '=', self.employee_id.id),
+            ('state', '=', 'validate'),
+            ('request_date_from', '<=', self.date_to),
+            ('request_date_to', '>=', self.date_from),
+            ('work_entry_type_id.count_as', '=', 'absence'),
+            ('work_entry_type_id.amount_rate', '<', 1),
+            ('work_entry_type_id.code', '!=', 'CONG'),
+        ])
+        absent = dict.fromkeys(dates, 0.0)
+        unpaid = dict.fromkeys(dates, 0.0)
+        for leave in leaves:
+            start, end = leave.request_date_from, leave.request_date_to
+            unit = leave.work_entry_type_request_unit
+            for day in dates:
+                if not start <= day <= end:
+                    continue
+                share = 1.0
+                if unit == 'hour' and start == end:
+                    share = min(leave.number_of_days, 1.0)
+                elif unit == 'half_day':
+                    share -= 0.5 * (day == start and leave.request_date_from_period == 'pm')
+                    share -= 0.5 * (day == end and leave.request_date_to_period == 'am')
+                absent[day] = min(absent[day] + share, 1.0)
+                unpaid[day] += share * (1 - max(leave.work_entry_type_id.amount_rate, 0))
+        return sum(absent.values()), sum(min(value, 1.0) for value in unpaid.values())
 
     @api.depends('version_id.fixed_premiums_ids.amount', 'version_id.fixed_premiums_ids.prime_type_id',
-                 'version_id.fixed_premiums_ids.transport_excess', 'contract_days')
+                 'version_id.fixed_premiums_ids.transport_excess', 'payable_days')
     def _compute_input_line_ids(self):
         """Ajoute au bulletin une entrée par prime fixe du dossier employé."""
         super()._compute_input_line_ids()
@@ -165,7 +217,7 @@ class HrPayslip(models.Model):
                                     else 'hr_payroll_custom.salary_rule_trsp_exo')
                 name, amount = rule.name, premium.amount - ceiling
             elif not premium.prime_type_id.is_system:
-                amount = round(amount * self.contract_days / 30)
+                amount = round(amount * self.payable_days / 30)
             if rule and rule in structure_rules:
                 vals_list.append({
                     'name': name,
@@ -797,14 +849,24 @@ class HrPayslip(models.Model):
                     rec.number_remaining_days_leave = line.number_days_off
 
     def _get_worked_day_lines(self, *args, **kwargs):
-        """Le mois est payé sur 30 jours et 173,33 heures, au prorata des jours sous contrat."""
+        """Le mois est payé sur 30 jours et 173,33 heures, au prorata des jours payés."""
         lines = super()._get_worked_day_lines(*args, **kwargs)
+        self._compute_payable_days()
         attendance_types = self.env['hr.work.entry.type'].search([('code', '=', ATTENDANCE_CODE)])
         attendance_lines = [line for line in lines if line['work_entry_type_id'] in attendance_types.ids]
+        if not attendance_lines and self.payable_days:
+            # absent tout le mois mais payé (maladie, maternité...) : le salaire part quand même de cette ligne
+            attendance_type = self.env.ref('hr_work_entry.generic_work_entry_type_attendance')
+            attendance_lines = [{
+                'sequence': attendance_type.sequence,
+                'work_entry_type_id': attendance_type.id,
+                'version_id': self.version_id.id,
+            }]
+            lines = lines + attendance_lines
         for index, line in enumerate(attendance_lines):
             # plusieurs lignes si le dossier change en cours de mois : le forfait ne compte qu'une fois
-            line['number_of_days'] = 0.0 if index else self.contract_days
-            line['number_of_hours'] = 0.0 if index else round(173.33 * self.contract_days / 30, 2)
+            line['number_of_days'] = 0.0 if index else self.payable_days
+            line['number_of_hours'] = 0.0 if index else round(173.33 * self.payable_days / 30, 2)
         return lines
 
 

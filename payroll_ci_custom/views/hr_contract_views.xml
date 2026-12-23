@@ -49,7 +49,7 @@
                         <p class="text-muted">
                             <small>
                                 Le calcul prend en compte : Salaire de base, Sursalaire, Prime d'ancienneté, ITS, CNPS (6.3%),
-                                Prime de transport (non imposable), Assurance maladie, CMU
+                                Prime de transport, autres primes fixes, Assurance maladie, CMU
                             </small>
                         </p>
                     </div>
@@ -106,7 +106,7 @@
                         <group>
                             <p class="text-muted">
                                 <strong>Formule du Brut Imposable :</strong><br/>
-                                BRUT = BASE (wage) + SURSA (extra_pay) + PANC (prime ancienneté)
+                                BRUT = BASE (wage) + SURSA (extra_pay) + PANC (prime ancienneté) + primes imposables
                             </p>
                             <p class="text-muted">
                                 <strong>Prime d'Ancienneté :</strong><br/>

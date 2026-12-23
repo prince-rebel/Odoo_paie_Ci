@@ -155,11 +155,14 @@ class HrVersion(models.Model):
                  L'excédent suit le choix fait sur la prime : imposé, sans impôt ou non payé.
         - ASM  : assurance maladie déduite du net.
         - CMU  : montant CMU si saisi en input (override de la règle CMU).
+        - Autres primes : dans le brut imposable ou non, selon le type de prime.
         """
         tx = worked_days / 30.0
         primes = {
             'transport_non_imposable': 0,
             'transport_imposable': 0,
+            'autres_imposables': 0,
+            'autres_non_imposables': 0,
             'assurance': 0,
             'cmu': 0,
         }
@@ -180,6 +183,10 @@ class HrVersion(models.Model):
             elif premium.prime_type_id.code == 'CMU':
                 primes['cmu'] = premium.amount * tx
 
+            elif premium.prime_type_id.code != 'TRSP':
+                key = 'autres_imposables' if premium.prime_type_id.is_taxable else 'autres_non_imposables'
+                primes[key] += premium.amount * tx
+
         return primes
     
     def _calculer_net_depuis_brut(self, brut_imposable, employee, worked_days=30):
@@ -187,11 +194,11 @@ class HrVersion(models.Model):
         Calcule le net à payer selon la formule exacte de votre système
         
         FORMULE CORRECTE selon vos règles :
-        1. BRUT_IMPOSABLE = BASE + SURSA + PANC + transport_imposable
+        1. BRUT_IMPOSABLE = BASE + SURSA + PANC + transport_imposable + autres primes imposables
         2. ITS = calculé sur BRUT_IMPOSABLE
         3. CNPS = 6.3% sur min(BRUT_IMPOSABLE, 3375000)
         4. RET = ITS + CNPS
-        5. BRUT_TOTAL = BRUT_IMPOSABLE + transport_non_imposable
+        5. BRUT_TOTAL = BRUT_IMPOSABLE + transport_non_imposable + autres primes non imposables
         6. NET_PAIE = BRUT_TOTAL - RET - assurance_maladie
         7. NET = NET_PAIE - CMU
         """
@@ -215,7 +222,7 @@ class HrVersion(models.Model):
         assurance = primes['assurance']
         
         # 7. BRUT_TOTAL = BRUT_IMPOSABLE + primes non imposables
-        brut_total = brut_imposable + primes['transport_non_imposable']
+        brut_total = brut_imposable + primes['transport_non_imposable'] + primes['autres_non_imposables']
         
         # 8. NET_PAIE = BRUT_TOTAL - RET - assurance
         net_paie = brut_total - ret - assurance
@@ -250,8 +257,8 @@ class HrVersion(models.Model):
         # Primes fixes
         primes = self._get_primes_fixes()
         
-        # BASE FIXE = salaire_base + prime_ancienneté + part imposable du transport
-        base_fixe = self.wage + prime_anciennete + primes['transport_imposable']
+        # BASE FIXE = salaire_base + prime_ancienneté + part imposable du transport + autres primes imposables
+        base_fixe = self.wage + prime_anciennete + primes['transport_imposable'] + primes['autres_imposables']
         
         # Paramètres dichotomie optimisés
         sursalaire_min = 0.0
@@ -315,6 +322,7 @@ class HrVersion(models.Model):
     @api.depends('wage', 'extra_pay', 'employee_id', 'employee_id.seniority_employee',
                  'employee_id.part_igr', 'employee_id.part_cmu',
                  'fixed_premiums_ids', 'fixed_premiums_ids.amount', 'fixed_premiums_ids.transport_excess',
+                 'fixed_premiums_ids.prime_type_id.is_taxable',
                  'company_id.bonus_transport')
     def _compute_elements_paie(self):
         """Calcule tous les éléments de paie"""
@@ -337,7 +345,8 @@ class HrVersion(models.Model):
                 version.wage +
                 version.extra_pay +
                 prime_anciennete +
-                primes['transport_imposable']
+                primes['transport_imposable'] +
+                primes['autres_imposables']
             )
 
             version.its_calcule = version._calculer_its(
@@ -447,7 +456,7 @@ class HrVersion(models.Model):
         
         brut_imposable = (
             self.wage + self.extra_pay + 
-            prime_anciennete + primes['transport_imposable']
+            prime_anciennete + primes['transport_imposable'] + primes['autres_imposables']
         )
         
         its = self._calculer_its(brut_imposable, employee.part_igr)
@@ -456,7 +465,8 @@ class HrVersion(models.Model):
         transport_ni = primes['transport_non_imposable']
         assurance = primes['assurance']
         
-        brut_total = brut_imposable + transport_ni
+        autres_ni = primes['autres_non_imposables']
+        brut_total = brut_imposable + transport_ni + autres_ni
         ret = its + cnps
         net_paie = brut_total - ret - assurance
         net_final = net_paie - cmu
@@ -490,6 +500,7 @@ class HrVersion(models.Model):
 │ Sursalaire          : {self.extra_pay:>18,.0f} FCFA │
 │ Prime ancienneté    : {prime_anciennete:>18,.0f} FCFA │
 │ Transport imposable : {primes['transport_imposable']:>18,.0f} FCFA │
+│ Autres primes       : {primes['autres_imposables']:>18,.0f} FCFA │
 ├────────────────────────────────────────────────────┤
 │ BRUT IMPOSABLE      : {brut_imposable:>18,.0f} FCFA │
 └────────────────────────────────────────────────────┘
@@ -498,6 +509,7 @@ class HrVersion(models.Model):
 │ 🎁 ÉLÉMENTS NON IMPOSABLES                         │
 ├────────────────────────────────────────────────────┤
 │ Transport (exonéré) : {transport_ni:>18,.0f} FCFA │
+│ Autres primes       : {autres_ni:>18,.0f} FCFA │
 ├────────────────────────────────────────────────────┤
 │ BRUT TOTAL          : {brut_total:>18,.0f} FCFA │
 └────────────────────────────────────────────────────┘
