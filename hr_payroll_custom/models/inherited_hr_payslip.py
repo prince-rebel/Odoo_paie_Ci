@@ -137,6 +137,17 @@ class HrPayslip(models.Model):
                 unpaid = absent_base * unpaid / absent
             slip.payable_days = round(max(contract_days - unpaid, 0), 2)
 
+    def get_prorata(self):
+        """Part du mois payée, de 0 à 1, pour les règles salariales.
+
+        Ce n'est pas une règle : la Paie arrondit le total de chaque ligne au franc, et 0,5 deviendrait 1.
+        Les jours viennent de la ligne de présence, qu'on peut corriger à la main sur le bulletin.
+        """
+        self.ensure_one()
+        attendance = self.worked_days_line_ids.filtered(lambda line: line.code == ATTENDANCE_CODE)
+        days = sum(attendance.mapped('number_of_days')) if attendance else self.payable_days
+        return min(days / 30, 1.0)
+
     def _get_contract_dates(self):
         """Dates de la période couvertes par un contrat."""
         self.ensure_one()
@@ -329,7 +340,7 @@ class HrPayslip(models.Model):
         lines = slips.mapped('line_ids')
         return {
             code: sum(lines.filtered(lambda l, c=code: l.code == c).mapped('total'))
-            for code in ('BRUT', 'NET_IMP', 'RET', 'TCP_M')
+            for code in ('BRUT', 'NET_IMP', 'RET', 'TCP_M', 'WORK100')
         }
 
     def get_gross_data(self):
