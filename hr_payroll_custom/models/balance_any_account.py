@@ -445,7 +445,8 @@ class PayrollBalanceAnyAccount(models.Model):
                     """
                     date_to = first_day_month + relativedelta.relativedelta(days=-1, months=1)
                     # le mois n'est payé que jusqu'à la date de sortie, même si la fin de contrat n'est pas saisie
-                    payslip_obj = self.env['hr.payslip'].with_context(payslip_end_date=rec.end_date)
+                    payslip_obj = self.env['hr.payslip'].with_context(
+                        payslip_end_date=rec.end_date, payslip_resignation=bool(rec.deposit_date))
                     version = self.env['hr.version'].browse(rec.version_id.id)
                     locale = self.env.context.get('lang') or 'fr_FR'
 
@@ -463,17 +464,24 @@ class PayrollBalanceAnyAccount(models.Model):
                     monthly_salary_amount = self.env['hr.payslip.line'].search([('slip_id', '=', payslip_id.id),
                                                                                 ('code', '=', 'BRUT')], limit=1)
                     vals_recap_amount = monthly_salary_amount.total
+                    cdd_indemnity = sum(payslip_id.line_ids.filtered(lambda l: l.code == 'IND_CDD').mapped('total'))
                     bonus_on_gross += vals_recap_amount
                     vals_recap = {
                         'balance_any_account_id': rec.id,
                         'name': 'Salaire ' + babel.dates.format_date(date=rec.end_date, format='MMMM',
                                                                      locale=locale).capitalize() + ' ' +
                                 str(year) + ' (' + str(days_worked) + ' jours)',
-                        'amount': vals_recap_amount
+                        'amount': vals_recap_amount - cdd_indemnity
                     }
-                    gross_salary_leave += vals_recap['amount']
-                    gross_account_balance += vals_recap['amount']
+                    gross_salary_leave += vals_recap_amount
+                    gross_account_balance += vals_recap_amount
                     res_recap.append(vals_recap)
+                    if cdd_indemnity:
+                        res_recap.append({
+                            'balance_any_account_id': rec.id,
+                            'name': 'Indemnité de fin de CDD (3 %)',
+                            'amount': cdd_indemnity,
+                        })
 
                     # Calcul du montant moyen des 12 derniers bulletins
                     total_gross = 0

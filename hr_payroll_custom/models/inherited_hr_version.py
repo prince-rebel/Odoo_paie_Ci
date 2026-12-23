@@ -12,7 +12,14 @@ class HrVersion(models.Model):
     extra_pay = fields.Integer('Sursalaire', help="le sursalaire de l'employé")
     convention_id = fields.Many2one("hr_custom.convention", "Convention")
     activity_area_id = fields.Many2one("hr_custom.activity_area", "Secteur", help="Secteur d'activité")
-    fixed_premiums_ids = fields.One2many("hr_payroll_custom.fixed_premiums", 'version_id', "Primes Fixes")
+    fixed_premiums_ids = fields.One2many("hr_payroll_custom.fixed_premiums", 'version_id', "Primes Fixes", copy=True)
+    cdd_indemnity_excluded = fields.Boolean(
+        "Indemnité de fin de CDD non due", copy=False,
+        help="À cocher si le salarié refuse un CDI équivalent, rompt lui-même le contrat avant son terme, ou en cas "
+             "de faute lourde (Code du travail, art. 15.8).")
+    cdd_previous_gross = fields.Monetary(
+        "Salaires bruts du CDD avant Odoo", copy=False,
+        help="Total des bruts déjà versés pour ce CDD sans bulletin dans Odoo. Ajouté à la base de l'indemnité de 3 %.")
     # Note : wage existe déjà sur hr.version (Monetary). On le remplit via onchange salary_category_id.
     # salary_category_id est défini dans hr_custom sur hr.version.
 

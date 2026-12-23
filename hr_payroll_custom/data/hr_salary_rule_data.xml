@@ -254,6 +254,24 @@ else:
             ]]></field>
         </record>
 
+        <!-- [299] IND_CDD - Indemnité de fin de CDD (Code du travail, art. 15.8). Comptée dans le brut, donc avant BRUT -->
+        <record id="salary_rule_ind_cdd" model="hr.salary.rule">
+            <field name="name">Indemnité de fin de CDD (3 %)</field>
+            <field name="code">IND_CDD</field>
+            <field name="sequence">299</field>
+            <field name="struct_ids" eval="[(6, 0, [ref('structure_cdi_cdd')])]"/>
+            <field name="country_id" ref="base.ci"/>
+            <field name="category_ids" eval="[(6, 0, [ref('cat_prim')])]"/>
+            <field name="condition_select">python</field>
+            <field name="condition_python"><![CDATA[result = payslip.is_cdd_indemnity_due()]]></field>
+            <field name="amount_select">code</field>
+            <field name="amount_python_compute"><![CDATA[
+# 3 % des salaires bruts de tout le contrat, mois en cours compris (la gratification est déjà calculée)
+result = payslip.get_cdd_past_gross() + BASE + categories['SURSA'] + categories['PRIM'] + categories['HSUPP']
+result_rate = 3
+            ]]></field>
+        </record>
+
         <!-- [113] TRSP_IMP - Transport imposable (excédent au plafond, doit être avant BRUT) -->
         <record id="salary_rule_trsp_imp" model="hr.salary.rule">
             <field name="name">Transport imposable (excédent)</field>

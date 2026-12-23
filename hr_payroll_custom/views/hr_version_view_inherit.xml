@@ -20,6 +20,11 @@
                     <field name="activity_area_id"/>
                     <field name="extra_pay"/>
                 </field>
+                <xpath expr="//div[@name='contract_dates']" position="after">
+                    <field name="fixed_term" string="Contrat à durée déterminée (CDD)" invisible="not contract_date_end"/>
+                    <field name="cdd_previous_gross" invisible="not contract_date_end or not fixed_term"/>
+                    <field name="cdd_indemnity_excluded" invisible="not contract_date_end or not fixed_term"/>
+                </xpath>
             </field>
         </record>
     </data>

@@ -350,6 +350,8 @@ class HrPayslip(models.Model):
                     quantity = int(rec.number_remaining_days_leave)
                 elif line.code == 'GRATIF' or line.code == 'P_13M':
                     quantity = rec.get_gratification_days()
+                elif line.code == 'IND_CDD':
+                    quantity = line.rate
                 else:
                     quantity = rec.get_amount_rubrique('WORK100')
 
@@ -402,6 +404,67 @@ class HrPayslip(models.Model):
         company = self.company_id or self.employee_id.company_id
         rate = company.gratification_rate or 0.0
         return round((base or 0.0) * rate / 100.0 * self.get_gratification_days() / 360.0)
+
+    def _get_ending_cdd(self):
+        """Versions du CDD qui se termine sur ce bulletin, vide s'il n'y en a pas.
+
+        Des CDD qui se suivent sans interruption (renouvellement) comptent pour un seul contrat. Un CDI signé dès
+        le lendemain supprime l'indemnité (Code du travail, art. 15.8).
+        """
+        self.ensure_one()
+        none = self.env['hr.version'].sudo()
+        version = self.version_id.sudo()
+        if not (version.fixed_term and version.contract_date_start and version.contract_date_end
+                and self.date_from and self.date_to):
+            return none
+        one_day = relativedelta.relativedelta(days=1)
+        others = self.employee_id.sudo().with_context(active_test=False).version_ids.filtered(
+            lambda v: v.company_id == version.company_id and v.contract_date_start)
+        contract = others.filtered(lambda v: v.contract_date_start == version.contract_date_start) | version
+        end = version.contract_date_end
+        leaving_date = self.env.context.get('payslip_end_date')
+        if leaving_date and leaving_date < end:
+            if self.env.context.get('payslip_resignation'):
+                return none
+            end = leaving_date
+        else:
+            following = others.filtered(lambda v: v.contract_date_start == end + one_day)
+            while following:
+                if not all(v.fixed_term and v.contract_date_end for v in following):
+                    return none
+                contract |= following
+                end = following[0].contract_date_end
+                following = others.filtered(lambda v: v.contract_date_start == end + one_day)
+        if not self.date_from <= end <= self.date_to:
+            return none
+        previous = contract
+        while previous:
+            start = min(contract.mapped('contract_date_start'))
+            previous = others.filtered(lambda v: v.fixed_term and v.contract_date_end == start - one_day)
+            contract |= previous
+        return contract
+
+    def is_cdd_indemnity_due(self):
+        """Vrai si l'indemnité de fin de CDD est à payer sur ce bulletin."""
+        self.ensure_one()
+        contract = self._get_ending_cdd()
+        return bool(contract) and not any(contract.mapped('cdd_indemnity_excluded'))
+
+    def get_cdd_past_gross(self):
+        """Bruts du CDD avant ce bulletin : bulletins validés dans Odoo et montant repris de l'ancien logiciel."""
+        self.ensure_one()
+        contract = self._get_ending_cdd()
+        if not contract:
+            return 0.0
+        lines = self.env['hr.payslip.line'].sudo().search([
+            ('slip_id.employee_id', '=', self.employee_id.id),
+            ('slip_id.company_id', '=', self.company_id.id),
+            ('slip_id.state', 'in', ('validated', 'paid')),
+            ('slip_id.date_to', '>=', min(contract.mapped('contract_date_start'))),
+            ('slip_id.date_to', '<', self.date_from),
+            ('code', '=', 'BRUT'),
+        ])
+        return sum(lines.mapped('total')) + max(contract.mapped('cdd_previous_gross'))
 
     def get_gross(self):
         """
