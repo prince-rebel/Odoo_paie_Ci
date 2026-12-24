@@ -200,7 +200,7 @@ else:
         taux = 2 + int(anciennete - 2)
         if taux > 25:
             taux = 25
-    result = salaire_categoriel * (taux / 100) * payslip.payable_days / 30
+    result = salaire_categoriel * (taux / 100) * payslip.get_prorata()
             ]]></field>
         </record>
 
@@ -243,7 +243,7 @@ result = inputs['CONG'].amount
         <!-- [299] GRATIF - Gratification de fin d'année
              Placée juste avant BRUT (300) pour disposer de toutes les primes et heures sup du mois.
              Montant saisi dans l'entrée GRATIF prioritaire ; sinon calcul automatique si activé sur la société :
-             taux x brut imposable du mois (hors gratification, allocation de congés et transport) x jours / 360. -->
+             voir get_gratification_amount (mois complet habituel, prorata de l'année, minimum de la catégorie). -->
         <record id="salary_rule_gratif" model="hr.salary.rule">
             <field name="name">Gratification</field>
             <field name="code">GRATIF</field>
@@ -261,8 +261,7 @@ result = inputs['CONG'].amount
 if inputs.get('GRATIF'):
     result = inputs['GRATIF'].amount
 else:
-    base = BASE + categories['SURSA'] + categories['PRIM'] + categories['HSUPP'] - ((result_rules.get('CONG') or {}).get('total') or 0)
-    result = payslip.compute_gratification_amount(base)
+    result = payslip.get_gratification_amount()
             ]]></field>
         </record>
 
@@ -447,18 +446,20 @@ result = payslip.mois_travailles * round(BRUT)
             <field name="condition_select">none</field>
             <field name="amount_select">code</field>
             <field name="amount_python_compute"><![CDATA[
-if BRUT < 75000:
+# un bulletin de gratification séparé se cumule avec la paie du même mois : un seul barème pour les deux
+brut = BRUT + payslip.get_linked_total('BRUT')
+if brut < 75000:
     result1 = 0
-elif BRUT <= 240000:
-    result1 = (BRUT - 75000) * 0.16
-elif BRUT <= 800000:
-    result1 = (BRUT - 240000) * 0.21 + 26400
-elif BRUT <= 2400000:
-    result1 = (BRUT - 800000) * 0.24 + 144000
-elif BRUT <= 8000000:
-    result1 = (BRUT - 2400000) * 0.28 + 528000
+elif brut <= 240000:
+    result1 = (brut - 75000) * 0.16
+elif brut <= 800000:
+    result1 = (brut - 240000) * 0.21 + 26400
+elif brut <= 2400000:
+    result1 = (brut - 800000) * 0.24 + 144000
+elif brut <= 8000000:
+    result1 = (brut - 2400000) * 0.28 + 528000
 else:
-    result1 = (BRUT - 8000000) * 0.32 + 2096000
+    result1 = (brut - 8000000) * 0.32 + 2096000
 parts = employee.part_igr
 
 if parts == 1:
@@ -480,7 +481,7 @@ elif parts == 4.5:
 else:
     reduction = 44000   # maximum (5 parts)
 
-result = max(0, result1 - reduction)
+result = max(0, result1 - reduction) - payslip.get_linked_total('ITS')
             ]]></field>
         </record>
 
@@ -497,7 +498,7 @@ result = max(0, result1 - reduction)
             <field name="condition_select">none</field>
             <field name="quantity">1.0</field>
             <field name="amount_select">percentage</field>
-            <field name="amount_percentage_base">min(BRUT, company.max_cnps_tax_base)</field>
+            <field name="amount_percentage_base">payslip.get_month_base('CNPS', BRUT, company.max_cnps_tax_base)</field>
             <field name="amount_percentage">6.3</field>
         </record>
 
@@ -578,8 +579,8 @@ result = payslip.mois_travailles *RET
             <field name="condition_select">none</field>
             <field name="amount_select">code</field>
             <field name="amount_python_compute"><![CDATA[
-if not payslip.payable_days and not BRUT:
-    result = 0  # mois entier sans salaire : pas de CMU
+if not payslip.is_cmu_due(BRUT):
+    result = 0  # mois entier sans salaire, ou bulletin séparé de gratification
 elif inputs.get('CMU') and inputs.get('CMU').amount != 0:
     result = inputs['CMU'].amount
 else:
@@ -617,7 +618,7 @@ else:
             <field name="quantity">1.0</field>
             <field name="amount_select">code</field>
             <field name="amount_python_compute"><![CDATA[
-result = min(BRUT, company.max_other_tax_base)
+result = payslip.get_month_base('ACT', BRUT, company.max_other_tax_base)
 result_rate = company.work_accident_rate
             ]]></field>
         </record>
@@ -634,7 +635,7 @@ result_rate = company.work_accident_rate
             <field name="condition_select">none</field>
             <field name="quantity">1.0</field>
             <field name="amount_select">percentage</field>
-            <field name="amount_percentage_base">min(BRUT,75000)</field>
+            <field name="amount_percentage_base">payslip.get_month_base('PF', BRUT, company.max_other_tax_base)</field>
             <field name="amount_percentage">5.75</field>
         </record>
 
@@ -1076,8 +1077,8 @@ result = round(NET_PAIE) - categories['COT_SAL'] + categories['INDMNI'] + divers
             <field name="condition_select">none</field>
             <field name="amount_select">code</field>
             <field name="amount_python_compute"><![CDATA[
-if not payslip.payable_days and not BRUT:
-    result = 0  # mois entier sans salaire : pas de CMU
+if not payslip.is_cmu_due(BRUT):
+    result = 0  # mois entier sans salaire, ou bulletin séparé de gratification
 elif 'CMU' in inputs and inputs['CMU'].amount != 0:
     result = inputs['CMU'].amount
 else:
@@ -1097,7 +1098,7 @@ else:
             <field name="condition_select">none</field>
             <field name="quantity">1.0</field>
             <field name="amount_select">percentage</field>
-            <field name="amount_percentage_base">min(BRUT, company.max_cnps_tax_base)</field>
+            <field name="amount_percentage_base">payslip.get_month_base('CNPS_P', BRUT, company.max_cnps_tax_base)</field>
             <field name="amount_percentage">7.7</field>
         </record>
 
@@ -1193,5 +1194,9 @@ result = round(BRUT) + categories["INDMNI"]
             ]]></field>
         </record>
 
+    </data>
+
+    <data>
+        <function model="hr.payroll.structure" name="_sync_gratification_rules"/>
     </data>
 </odoo>

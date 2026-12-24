@@ -19,6 +19,7 @@
                 <field name="gross_taxable"/>
                 <field name="total_gross"/>
                 <field name="number_days_off" invisible="not number_days_off"/>
+                <field name="paid_leave_days" invisible="not paid_leave_days"/>
             </field>
         </field>
     </record>

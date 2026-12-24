@@ -25,7 +25,7 @@ Module principal de paie ivoirienne :
 - Règles salariales : IGR, ITS, CNPS (salariale & patronale), CMU, FDFP
 - Déclarations fiscales : CNPS mensuelle, ITS mensuelle, CMU mensuelle, FDFP mensuelle, État 301, DISA
 - Solde de tout compte et reçu à signer
-- Gratification de fin d'année, calculée automatiquement si la société l'active
+- Gratification de fin d'année : rubrique sur le bulletin de décembre ou bulletin séparé, au choix de la société
 - Primes fixes par employé
 - Livre de paie
 
@@ -62,7 +62,9 @@ odoo-bin -d <database> -i hr_custom,hr_holidays_custom,hr_payroll_custom,payroll
 - Les entrées de bulletin (« autres entrées ») sont des règles salariales. Un type de prime crée sa règle automatiquement.
 - Le type de congé « Congés payés » (code `CONG`) est créé par `hr_holidays_custom`.
 - Les heures supplémentaires demandent des types de prestation de codes `HS15`, `HS50`, `HS75` et `HS100`, à créer dans Odoo.
-- L'allocation de congés demande de cocher les règles concernées (« utilisée pour le calcul des congés »).
+- Allocation de congés : cocher « À payer » sur le congé approuvé ; elle s'ajoute au calcul du bulletin du mois de départ. Montant : moyenne des bruts des 12 mois précédents (bulletins validés, plus les montants repris sur la fiche du salarié) ÷ 30 × jours calendaires. Les jours de congé sont retirés des jours travaillés, y compris le mois suivant. Pour changer la base, cocher « utilisée pour le calcul des congés » sur d'autres règles que le brut.
+- Compteur de congés : 2,2 jours ouvrables par mois, comptés 7/6 en jours calendaires, plus les jours d'ancienneté et d'enfants à charge à chaque anniversaire d'embauche.
+- Gratification séparée : créer un lot avec la structure « Gratification de fin d'année ». L'ITS se calcule sur le total du mois, les plafonds CNPS et la CMU ne comptent qu'une fois.
 - Livre de paie : les règles principales sont cochées d'origine ; cocher les autres au besoin. Il ne compte que les bulletins validés ou payés, comme la DISA et l'État 301.
 - CNPS et DISA : les cinq tranches de l'appel de cotisation sont livrées (75 000 et 3 375 000 FCFA par mois). Le seuil journalier de 3 462 FCFA est déduit de l'ancien imprimé (3 231 FCFA pour 70 000), à confirmer avec la CNPS. Sans « ligne de cotisation » saisie pour la société, les taux de la fiche société sont utilisés. Un salarié sans « Type » compte comme mensuel ; sans tranche correspondante, la déclaration s'arrête avec un message.
 - État 301 : l'ITS et l'impôt de l'employeur viennent des bulletins. Colonnes 8 et 9 : impôt employeur des locaux et des expatriés. La DGI a publié un nouveau modèle en juin 2025 : celui du module reste l'ancien, adapté à l'ITS unique, à comparer avant le dépôt.
@@ -76,9 +78,9 @@ odoo-bin -d <database> -i hr_custom,hr_holidays_custom,hr_payroll_custom,payroll
 - Parts ITS : un concubin compte comme un célibataire. Enfants à charge : mineurs, moins de 27 ans avec certificat de fréquentation, ou infirmes. Le nombre est recalculé quand la liste des enfants change, pas à chaque anniversaire.
 - Préavis (solde de tout compte) : proposé selon la catégorie et l'ancienneté (décret n° 2026-198 du 15 avril 2026), et modifiable.
 - Fin de CDD : 3 % des bruts du contrat, ajoutés au bulletin du mois où le CDD se termine (et au solde de tout compte). La case « Contrat à durée déterminée » doit être cochée et la date de fin saisie. Rien n'est payé si un CDD ou un CDI suit dès le lendemain, si l'employé démissionne ou si « Indemnité de fin de CDD non due » est coché. Pour un CDD commencé avant Odoo, saisir les bruts déjà versés. L'indemnité est comptée dans le brut (ITS et CNPS), faute d'exonération trouvée dans les textes.
-- Absences : la déduction suit le « Taux de rémunération » du type d'absence (0 % = tout est déduit, 100 % = rien, 50 % = la moitié). Un jour calendaire d'absence vaut un trentième. L'absence doit être approuvée avant la création du bulletin. Un mois entier sans salaire ne retient pas la CMU. Les congés payés (`CONG`) gardent leur propre calcul.
+- Absences : la déduction suit le « Taux de rémunération » du type d'absence (0 % = tout est déduit, 100 % = rien, 50 % = la moitié). Un jour calendaire d'absence vaut un trentième. L'absence doit être approuvée avant la création du bulletin. Un mois entier sans salaire ne retient pas la CMU. Les congés payés (`CONG`) ont leur propre calcul.
 - Mise à pied : notifier la sanction crée une absence « Mise à pied » (code `MAP`, taux 0 %) déjà approuvée ; la paie la déduit seule. À notifier avant la création du bulletin. Annuler la sanction annule l'absence.
-- Solde de tout compte : sans 13e mois ; la gratification suit le taux de la société (75 % par défaut).
+- Solde de tout compte : sans 13e mois ; la gratification suit les réglages de la société (75 % par défaut) et une seule indemnité de congés est payée.
 - Documents RH : nom, logo et coordonnées de la société de l'employé. Remplir la fiche de chaque société, dont le directeur des ressources humaines qui signe.
 - Champs natifs d'Odoo 20 utilisés à la place de champs du module : matricule (`registration_number`, défini par `hr_payroll`, unique par société), RIB complet dans `account_number` (l'IBAN et les comptes étrangers sont acceptés), enfants à charge et catégorie salariale sur le dossier (`hr.version`), pièce d'identité, contact d'urgence, domaine d'étude, description du département (`note`), adresse de la société.
 - Enfants à charge : recalculés quand la liste des enfants ou les âges limites changent, sur le dossier en cours seulement. Sans liste, le nombre saisi est gardé.

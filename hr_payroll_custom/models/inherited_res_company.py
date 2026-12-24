@@ -40,14 +40,23 @@ class ResCompany(models.Model):
     # Gratification de fin d'année (art. 53 de la Convention collective interprofessionnelle)
     gratification_auto = fields.Boolean(
         "Calcul automatique de la gratification", default=False,
-        help="Si coché, la gratification de fin d'année est calculée automatiquement sur les bulletins du mois "
-             "de versement : taux x brut imposable du mois (hors gratification, allocation de congés et "
-             "transport) x jours de présence dans l'année / 360. Un montant saisi dans l'entrée GRATIF du "
-             "bulletin reste prioritaire.")
+        help="Si coché, la gratification est ajoutée sur les bulletins du mois de versement, au prorata des jours de "
+             "présence dans l'année. Un montant saisi dans l'entrée GRATIF du bulletin reste prioritaire. Un bulletin "
+             "séparé se calcule toujours, même si cette case est vide.")
+    gratification_payment = fields.Selection(
+        [('payslip', "Rubrique sur le bulletin du mois"), ('separate', "Bulletin séparé")],
+        string="Présentation de la gratification", default='payslip', required=True,
+        help="Bulletin séparé : créer un lot de paie avec la structure « Gratification de fin d'année ». L'impôt et les "
+             "cotisations tiennent compte du bulletin de paie du même mois.")
+    gratification_base = fields.Selection(
+        [('gross', "Brut imposable mensuel du salarié"), ('category', "Salaire minimum de la catégorie")],
+        string="Base de la gratification", default='gross', required=True,
+        help="Brut imposable d'un mois complet : salaire de base, sursalaire, ancienneté et primes fixes imposables. "
+             "Sans catégorie salariale, la seconde base revient au brut du salarié.")
     gratification_rate = fields.Float(
         "Taux de la gratification (%)", default=75.0,
-        help="Pourcentage du brut imposable mensuel versé en gratification. La convention collective impose "
-             "au minimum 75 % du salaire minimum catégoriel.")
+        help="Part de la base versée pour une année complète. Le montant ne descend jamais sous 75 % du salaire minimum "
+             "de la catégorie, le minimum de la convention collective (art. 53).")
     gratification_month = fields.Selection(
         [(str(m), name) for m, name in enumerate(
             ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre',
