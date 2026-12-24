@@ -15,6 +15,9 @@
         <record id="structure_cdi_cdd" model="hr.payroll.structure">
             <field name="report_id" ref="action_report_payslip_ci"/>
         </record>
+        <record id="structure_gratification" model="hr.payroll.structure">
+            <field name="report_id" ref="action_report_payslip_ci"/>
+        </record>
 
         <record id="action_pay_book_xls" model="ir.actions.report">
             <field name="name">Livre de paye(xlsx)</field>
