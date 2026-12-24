@@ -41,10 +41,10 @@
                                 <br/>
                                 Direction/Service :
                                 <strong>
-                                    <span t-field="o.validator_id.direction_id.description"
+                                    <span t-field="o.validator_id.direction_id.note"
                                           style="font-family:DejaVu Serif;"/>
                                     /
-                                    <span t-field="o.validator_id.service_id.description"
+                                    <span t-field="o.validator_id.service_id.note"
                                           style="font-family:DejaVu Serif;"/>
                                 </strong>
                                 ,
@@ -61,7 +61,7 @@
                                     <span t-field="o.employee_id.first_name" style="font-family:DejaVu Serif;"/>
                                 </strong>
                                 Matricule :
-                                <strong><span t-field="o.employee_id.identification_id"
+                                <strong><span t-field="o.employee_id.registration_number"
                                               style="font-family:DejaVu Serif;"/>,
                                 </strong>
                                 <br/>

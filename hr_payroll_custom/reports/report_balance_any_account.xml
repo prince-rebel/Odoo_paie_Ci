@@ -27,8 +27,8 @@
                             <p>
                                 Je soussigné(e),
                                 <strong><span t-out="employee.name"/> <span t-out="employee.first_name"/></strong><t
-                                    t-if="employee.identification_id">, matricule
-                                <span t-out="employee.identification_id"/></t>, employé(e) de
+                                    t-if="employee.registration_number">, matricule
+                                <span t-out="employee.registration_number"/></t>, employé(e) de
                                 <strong t-out="o.company_id.name"/><t t-if="o.hiring_date"> du
                                 <span t-out="o.hiring_date.strftime('%d/%m/%Y')"/></t> au
                                 <span t-out="o.end_date.strftime('%d/%m/%Y')"/>, reconnais avoir reçu la somme nette de

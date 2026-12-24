@@ -23,12 +23,12 @@ class ResCompany(models.Model):
     tax_base_service = fields.Char("Service des impots",
                                    help="Service des impôts en charge de receptionner les déclarations "
                                         "de l'entreprise.")
-    account_number = fields.Char('Numéro de compte', help="Utilisé pour la déclaration de l'ITS")
+    account_number = fields.Char('Numéro de compte', help="N° de compte des déclarations ITS, FDFP et 301. Vide : le numéro fiscal de la "
+                                                         "société (compte contribuable) est imprimé.")
     system_implementation_date = fields.Date('Date de mise en place du système', default="2022-01-01",
                                              help="Cette date permettra de tenir compte de certaines informations "
                                                   "antérieur telle que le solde antérieur des congés dans les calculs")
     profession = fields.Char('Profession', help="Profession de la société. Utilisé dans l'Etat 301")
-    address = fields.Char('Adresse postale', help="Adresse postale de la société. Utilisé dans l'Etat 301")
     establishment_code = fields.Char('Code Etab.', help="Code Établissement. Utilisé au niveau de la déclaration CNPS")
     activity_code = fields.Char('Code Activ.', help="Code Activité. Utilisé au niveau de la déclaration CNPS")
     activity_label = fields.Char('Activité', help="Activité. Utilisé dans la déclaration FDFP")

@@ -184,7 +184,7 @@ class CnpsMonthlyLine(models.Model):
     _description = "Ligne CNPS mensuel"
     _order = "employee_id"
 
-    name = fields.Char('Matricule', related="employee_id.identification_id", store=True)
+    name = fields.Char('Matricule', related="employee_id.registration_number", store=True)
     employee_id = fields.Many2one('hr.employee', 'Employé')
     type = fields.Selection(cnps_settings.Type_employee, 'Type', default=False)
     cnps_slice_id = fields.Many2one('hr_payroll_custom.cnps_slice', 'Tranche') #tranche_id

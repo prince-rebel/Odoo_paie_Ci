@@ -24,7 +24,7 @@ class PayrollDisa(models.Model):
         res = []
         employees = self.env['hr.employee'].search(
             [('company_id', '=', self.company_id.id), ('active', 'in', (True, False)),
-             ('type', 'in', ('h', 'j', 'm'))], order='identification_id')
+             ('type', 'in', ('h', 'j', 'm'))], order='registration_number')
         if employees:
             for emp in employees:
                 employee_type = 'M'
@@ -108,7 +108,7 @@ class PayrollDisaLine(models.Model):
     _description = "Lignes de la DISA"
 
     name = fields.Char('Nom et Prénoms', related="employee_id.name")
-    identification_id = fields.Char('Matricule', related="employee_id.identification_id", store=True)
+    registration_number = fields.Char('Matricule', related="employee_id.registration_number", store=True)
     num_cnps = fields.Char('N° C.N.P.S')
     birthday = fields.Char('Date de naissance')
     hiring_date = fields.Char('Date embauche')

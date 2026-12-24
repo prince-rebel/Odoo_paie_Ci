@@ -32,11 +32,11 @@ class BenefitsKind301(models.TransientModel):
                 sheet = book.sheet_by_name(name)
                 data = self._get_compute_data(sheet)
                 for dt in data:
-                    matricule = dt['identification_id']
+                    matricule = dt.get('matricule') or dt.get('identification_id')
                     identification = str(int(matricule)) if isinstance(matricule, float) \
                         else str(matricule).strip()
                     id_employee = self.env['hr.employee'].search([
-                        ('identification_id', '=', identification),
+                        ('registration_number', '=', identification),
                         ('company_id', '=', statement.company_id.id)], limit=1).id
                     record_employe = self.env['hr_payroll_custom.statement_301_line'].search([('employee_id', '=', id_employee),
                                                                      ('statement_301_id', '=',

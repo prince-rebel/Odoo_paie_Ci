@@ -80,9 +80,6 @@ class HrPayslip(models.Model):
         ('cohabitant', 'Cohabitant légal'),
         ('widower', 'Veuf(ve)'),
         ('divorced', 'Divorcé(e)')], string='Marital Status')
-    print_logo = fields.Boolean('Imprimer le logo', default=True,
-                                help="Affiche le logo sur le bulletin de paye. Il est fonction du type de papier que "
-                                     "vous utiliserez pour les bulletins. S'il s'agit d'un papier entête ou non")
     
 
     @api.depends('employee_id', 'date_from')
@@ -295,7 +292,7 @@ class HrPayslip(models.Model):
                 igr_part = rec.employee_id.part_igr
 
             vals_dp = {
-                'identification_id': rec.employee_id.identification_id,
+                'registration_number': rec.employee_id.registration_number,
                 'categorie_salariale': (rec.version_id.salary_category_id.name or rec.employee_id.salary_category_id.name or ''),
                 'employee_name': (rec.employee_id.name or '') + ' ' + (rec.employee_id.first_name or ''),
                 'igr_part': igr_part,
@@ -768,7 +765,7 @@ class HrPayslip(models.Model):
                 if rec.employee_id.annual_leave_payment_date else rec.employee_id.hiring_date
             if not date_payment_last_holiday:
                 raise ValidationError(
-                    _(f"Vous devez définir la date d'embauche de l'employé {rec.employee_id.identification_id} / "
+                    _(f"Vous devez définir la date d'embauche de l'employé {rec.employee_id.registration_number} / "
                       f"{rec.employee_id.name or ''} {rec.employee_id.first_name or ''}"))
             if date_payment_last_holiday <= system_implementation_date:
                 days_since_last_leave = rec.employee_id.days_worked_since_last_leave

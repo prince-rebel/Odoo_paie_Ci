@@ -43,7 +43,7 @@ class PayrollByPost(models.TransientModel):
                     if cumulative_rule_total_amount != 0:
                         verif_count += 1
                         vals = {
-                            'id_employee': employee.identification_id,
+                            'id_employee': employee.registration_number,
                             'amount': cumulative_rule_total_amount
                         }
                         verif.append(vals)
@@ -52,7 +52,7 @@ class PayrollByPost(models.TransientModel):
                     cumulative_rule_quantity = payslip.getCumulDataByCode(employee.id, code, date_from, date_to, 'quantity')
                     cumulative_rule_rate = payslip.getCumulDataByCode(employee.id, code, date_from, date_to, 'rate')
                     vals = {
-                        'matricule': employee.identification_id,
+                        'matricule': employee.registration_number,
                         'full_name': employee.name + ' ' + employee.first_name if employee.first_name else employee.name,
                         'base': cumulative_rule_amount,
                         'quantity': cumulative_rule_quantity,

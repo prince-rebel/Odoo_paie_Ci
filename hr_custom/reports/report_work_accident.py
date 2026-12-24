@@ -80,7 +80,7 @@ class ReportWorkAccident(models.AbstractModel):
         cpt = 1
         for line in lines:
             sheet.write(cpt, 0, line['reference'] or '', string_format)
-            sheet.write(cpt, 1, line['identification_id'] or '', string_format)
+            sheet.write(cpt, 1, line['registration_number'] or '', string_format)
             sheet.write(cpt, 2, line['name'] or '', string_format)
             sheet.write(cpt, 3, line['job_id'] or '', string_format)
             sheet.write(cpt, 4, line['service_id'] or '', string_format)

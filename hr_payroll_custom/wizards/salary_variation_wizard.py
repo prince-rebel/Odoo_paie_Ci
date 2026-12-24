@@ -140,7 +140,7 @@ class SalaryVariation(models.TransientModel):
                 payslip_id.append(rec['employee_id'])
             employees = self.env['hr.employee'].search(
                 ['|', '&', ('id', 'in', payslip_id), ('active', '=', True), ('active', '=', False)],
-                order='identification_id')
+                order='registration_number')
         else:
             raise ValidationError(_("Vous n'avez pas de bulletin de salaire pour cette période. la génération du rapport "
                             "n'est donc pas possible. Merci de choisir une autre période"))
@@ -167,7 +167,7 @@ class SalaryVariation(models.TransientModel):
 
                     data.append(vals_data)
                 vals = {
-                    'identification_id': employee.identification_id,
+                    'registration_number': employee.registration_number,
                     'name': employee.name,
                     'first_name': employee.first_name,
                     'data': data

@@ -91,7 +91,7 @@
                                         <b>MOTIF</b>
                                     </td>
                                 </tr>
-                                <tr t-foreach='o.employee_ids.sorted(key=lambda m: m.identification_id)' t-as='line'>
+                                <tr t-foreach='o.employee_ids.sorted(key=lambda m: m.registration_number)' t-as='line'>
                                     <t t-if="line.type == 'out'">
                                         <td>
                                             <span t-out="num" style="font-family:DejaVu Serif;font-size:10px;"/>
@@ -102,7 +102,7 @@
                                             <span t-out="line.employee_id.first_name" style="font-family:DejaVu Serif"/>
                                         </td>
                                         <td style="border:1px solid;text-align:center;">
-                                            <span t-out="line.identification_id"
+                                            <span t-out="line.registration_number"
                                                   style="text-align:center;align:center;font-family:DejaVu Serif"/>
                                         </td>
                                         <td style="border:1px solid">
@@ -134,7 +134,7 @@
                                         <b>MOTIF</b>
                                     </td>
                                 </tr>
-                                <tr t-foreach='o.employee_ids.sorted(key=lambda m: m.identification_id)' t-as='line'>
+                                <tr t-foreach='o.employee_ids.sorted(key=lambda m: m.registration_number)' t-as='line'>
                                     <t t-if="line.type == 'in'">
                                         <td style="width:5px;">
                                             <span t-out="num" style="font-family:DejaVu Serif;font-size:10px"/>
@@ -145,7 +145,7 @@
                                             <span t-out="line.employee_id.first_name" style="font-family:DejaVu Serif"/>
                                         </td>
                                         <td style="border:1px solid;text-align:center;">
-                                            <span t-out="line.identification_id"
+                                            <span t-out="line.registration_number"
                                                   style="text-align:center;font-family:DejaVu Serif;align:center;"/>
                                         </td>
                                         <td style="border:1px solid;">

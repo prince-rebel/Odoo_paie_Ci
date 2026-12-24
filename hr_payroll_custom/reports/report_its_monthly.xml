@@ -63,7 +63,7 @@
                                     <td style="border:none">
                                         <b>N° de COMPTE</b>
                                         <b>
-                                            <span t-out="o.company_id.account_number"/>
+                                            <span t-out="o.company_id.account_number or o.company_id.vat"/>
                                         </b>
                                     </td>
                                 </tr>

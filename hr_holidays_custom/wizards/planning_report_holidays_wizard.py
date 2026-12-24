@@ -52,7 +52,7 @@ class HrPlanningYearlyHoliday(models.TransientModel):
             gend = ('gender', '=', self.gender)
 
         employees = self.env['hr.employee'].search([dir, dep, gend],
-                                                   order="identification_id asc, direction_id asc, department_id asc")
+                                                   order="registration_number asc, direction_id asc, department_id asc")
 
         res = []
         if employees:
@@ -67,12 +67,12 @@ class HrPlanningYearlyHoliday(models.TransientModel):
                 previous_stock = self.env['hr_holidays_custom.save_stock_holiday'].search(
                     [('name', '=', previous_year.year), ('employee_id', '=', employee.id)], limit=1).number_days
                 val = {
-                    'identification_id': employee.identification_id,
+                    'registration_number': employee.registration_number,
                     'name': str(employee.name) + ' ' + str(employee.first_name),
                     'job_id': employee.job_id.name,
                     'number_days_estimed_holidays': employee.number_days_estimed_holidays or '',
-                    'department_id': employee.department_id.description or '',
-                    'direction_id': employee.direction_id.description or '',
+                    'department_id': employee.department_id.note or '',
+                    'direction_id': employee.direction_id.note or '',
                     'estimed_date_leave': str(
                         employee.estimed_date_leave.strftime('%b-%Y')) if employee.estimed_date_leave else '',
                     'stock_total_holiday': employee.stock_total_holiday if employee.stock_total_holiday else '',
@@ -93,7 +93,7 @@ class HrPlanningYearlyHoliday(models.TransientModel):
                 vals = {
                     'date_from': cong.date_from.strftime('%b-%Y') if cong.date_from else '',
                     'intention_to_holiday': cong.number_of_days,
-                    'id': cong.employee_id.identification_id,
+                    'id': cong.employee_id.registration_number,
                     'name': cong.employee_id.name,
                 }
                 result.append(vals)

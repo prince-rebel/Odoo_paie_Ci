@@ -120,7 +120,7 @@ class EmployeeVariation(models.Model):
                             emp.observation = 'CONGE DE MATERNITE'
                     else:
                         raise ValidationError(
-                            _(f"Nous ne sommes pas en mesure de donner la situation de l'employé {emp.employee_id.identification_id}/"
+                            _(f"Nous ne sommes pas en mesure de donner la situation de l'employé {emp.employee_id.registration_number}/"
                               f"{emp.employee_id.name} {emp.employee_id.first_name}. Merci de vérifier sa date d'embauche et la date "
                               f"retour du dernier congé"))
             else:
@@ -174,7 +174,7 @@ class HrSalaryEmployeeVariationLine(models.Model):
     _description = "Ligne des variations des effectifs payés"
 
     name = fields.Char("NOM & PRENOMS", compute="get_employee_name", store=True)
-    identification_id = fields.Char("MATRICULE", related="employee_id.identification_id")
+    registration_number = fields.Char("MATRICULE", related="employee_id.registration_number")
     type = fields.Selection(Type_variation, "Type")
     observation = fields.Text("Observation")
     employee_id = fields.Many2one("hr.employee", "Employé")

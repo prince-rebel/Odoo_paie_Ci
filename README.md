@@ -9,7 +9,7 @@ Personnalisations RH de base :
 - Gestion des conventions collectives et secteurs d'activité
 - Catégories salariales avec grilles de salaires
 - Champs spécifiques employé (CNPS, CMU, ancienneté, etc.)
-- Alertes de fin de contrat/période d'essai
+- Alertes de fin de période d'essai et de départ à la retraite
 - Mesures disciplinaires : demande d'explication (72 heures), avertissement, mise à pied de 1 à 8 jours, lettre de sanction
 - Attestation de travail et certificat de travail
 
@@ -76,6 +76,12 @@ odoo-bin -d <database> -i hr_custom,hr_holidays_custom,hr_payroll_custom,payroll
 - Mise à pied : notifier la sanction crée une absence « Mise à pied » (code `MAP`, taux 0 %) déjà approuvée ; la paie la déduit seule. À notifier avant la création du bulletin. Annuler la sanction annule l'absence.
 - Solde de tout compte : sans 13e mois ; la gratification suit le taux de la société (75 % par défaut).
 - Documents RH : nom, logo et coordonnées de la société de l'employé. Remplir la fiche de chaque société, dont le directeur des ressources humaines qui signe.
+- Champs natifs d'Odoo 20 utilisés à la place de champs du module : matricule (`registration_number`, défini par `hr_payroll`, unique par société), RIB complet dans `account_number` (l'IBAN et les comptes étrangers sont acceptés), enfants à charge et catégorie salariale sur le dossier (`hr.version`), pièce d'identité, contact d'urgence, domaine d'étude, description du département (`note`), adresse de la société.
+- Enfants à charge : recalculés quand la liste des enfants ou les âges limites changent, sur le dossier en cours seulement. Sans liste, le nombre saisi est gardé.
+- Date d'embauche : reprise du premier contrat si elle n'est pas saisie. La corriger si l'ancienneté remonte plus loin.
+- Fin de contrat : l'alerte est celle d'Odoo (délai dans les paramètres Employés). Le module garde celles de la période d'essai et de la retraite.
+- « N° de compte » des déclarations ITS, FDFP et 301 : champ de la société, ou à défaut son numéro fiscal (compte contribuable). À confirmer par le cabinet.
+- Fichiers Excel d'avantages en nature (301, DISA) : la colonne du matricule s'appelle `matricule` ; l'ancien nom `identification_id` reste lu.
 - Chaque société doit avoir sa « date de mise en service du système ».
 - `l10n_ci_liasse_fiscale` n'est pas adapté à Odoo 20.
 - Testé sur Odoo 20 Community avec une simulation du module Paie. À valider sur une base de développement Odoo.sh avec la Paie Enterprise avant toute mise en production.

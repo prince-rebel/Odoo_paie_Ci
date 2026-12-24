@@ -24,7 +24,7 @@ class EmployeeListXls(models.AbstractModel):
     ]
 
     cols = [
-        'identification_id', "salary_category", 'status', 'name', 'job_id', 'service_id', 'department_id',
+        'registration_number', "salary_category", 'status', 'name', 'job_id', 'service_id', 'department_id',
         'direction_id', 'gender', "hiring_date", 'birthday', 'age', 'contract_type'
     ]
     i = 0

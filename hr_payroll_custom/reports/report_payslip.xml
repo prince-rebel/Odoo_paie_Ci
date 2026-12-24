@@ -26,7 +26,7 @@
                     <!-- LIGNE 2 : Matricule | N° CNPS -->
                     <tr>
                         <td colspan="2" style="border:1px solid gray; padding:3px;">
-                            Matricule : <strong><span t-out="dp['identification_id']"/></strong>
+                            Matricule : <strong><span t-out="dp['registration_number']"/></strong>
                         </td>
                         <td colspan="2" style="border:1px solid gray; padding:3px;">
                             <span t-out="dp['employee_type']"/> : <strong><span t-out="dp['matricule']"/></strong>
@@ -458,9 +458,7 @@
                             <tr id="account_head" style="display:inline-block;">
                                 <th id="colpart9">
                                     <span t-field="o.employee_id.primary_bank_account_id.bank_name"/>
-                                    <span t-field="o.employee_id.primary_bank_account_id.box_office_code"/>
                                     <span t-field="o.employee_id.primary_bank_account_id.account_number"/>
-                                    <span t-field="o.employee_id.primary_bank_account_id.rib"/>
                                 </th>
                             </tr>
                         </table>

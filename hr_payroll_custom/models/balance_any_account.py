@@ -112,7 +112,7 @@ class PayrollBalanceAnyAccount(models.Model):
             self.date_return_last_holidays = self.employee_id.date_return_last_holidays
 
             name = 'SOLDE DE TOUT COMPTE ' + self.employee_id.name + ' ' + (self.employee_id.first_name or '') + ' (' + \
-                   (self.employee_id.identification_id or '') + ')'
+                   (self.employee_id.registration_number or '') + ')'
             self.name = name
             version = self.employee_id.version_id
             self.version_id = version.id if version else False

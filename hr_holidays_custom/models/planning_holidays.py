@@ -41,7 +41,7 @@ class PlanningHolidays(models.Model):
         # for rec in self:
         result = "Planning personnel de congé "
         if self.employee_id:
-            result += str(self.employee_id.identification_id)
+            result += str(self.employee_id.registration_number)
         self.name = result
 
     @api.onchange('date_from', 'date_end')

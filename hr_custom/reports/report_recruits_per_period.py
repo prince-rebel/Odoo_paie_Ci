@@ -76,7 +76,7 @@ class ReportRecruitsPerPeriod(models.AbstractModel):
     def generateLines(self, sheet, lines, content_format, amount_format):
         row = 1
         for line in lines:
-            sheet.write(row, 0, line['identification_id'] or '', content_format)
+            sheet.write(row, 0, line['registration_number'] or '', content_format)
             sheet.write(row, 1, line['cat'] or '', content_format)
             sheet.write(row, 2, line['status'] or '', content_format)
             sheet.write(row, 3, line['name'] or '', content_format)

@@ -22,7 +22,7 @@ class CmuMonthly(models.Model):
                 if employee_ids:
                     employees = rec.env['hr.employee'].search([('type', '!=', 'p'), ('id', 'in', employee_ids),
                                                                ('cmu_contributor','!=','do_not_contribute')
-                                                                ], order='identification_id')
+                                                                ], order='registration_number')
                     for emp in employees:
                         val = {
                             'cmu_monthly_id': rec.id,
