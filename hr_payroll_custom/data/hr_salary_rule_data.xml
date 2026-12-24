@@ -720,7 +720,7 @@ result = inputs['ASM'].amount * payslip.get_prorata() if 'ASM' in inputs else 0
             <field name="condition_python"><![CDATA[result = 'AVS' in inputs]]></field>
             <field name="amount_select">code</field>
             <field name="amount_python_compute"><![CDATA[
-result = inputs['AVS'].amount * payslip.get_prorata() if 'AVS' in inputs else 0
+result = inputs['AVS'].amount if 'AVS' in inputs else 0
             ]]></field>
         </record>
 
@@ -737,7 +737,7 @@ result = inputs['AVS'].amount * payslip.get_prorata() if 'AVS' in inputs else 0
             <field name="condition_python"><![CDATA[result = inputs['DEJAP'] if 'DEJAP' in inputs else 0]]></field>
             <field name="amount_select">code</field>
             <field name="amount_python_compute"><![CDATA[
-result = inputs['DEJAP'].amount * payslip.get_prorata()
+result = inputs['DEJAP'].amount
             ]]></field>
         </record>
 
@@ -1061,7 +1061,8 @@ result = RET + (categories['ARETE'] or 0) + (categories['RANN'] or 0) + (categor
 divers = inputs['DIVERS'].amount if 'DIVERS' in inputs else 0
 sypesca = inputs['SYPESCA'].amount if 'SYPESCA' in inputs else 0
 avs = inputs['AVS'].amount if 'AVS' in inputs else 0
-result = round(NET_PAIE) - categories['COT_SAL'] + categories['INDMNI'] + divers - sypesca - avs - result_rules['CMU']['total'] - (categories['ARETE'] or 0) - (categories['RANN'] or 0)
+dejap = inputs['DEJAP'].amount if 'DEJAP' in inputs else 0
+result = round(NET_PAIE) - categories['COT_SAL'] + categories['INDMNI'] + divers - sypesca - avs - dejap - result_rules['CMU']['total'] - (categories['ARETE'] or 0) - (categories['RANN'] or 0)
             ]]></field>
         </record>
 

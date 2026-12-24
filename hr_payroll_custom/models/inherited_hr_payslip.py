@@ -351,11 +351,31 @@ class HrPayslip(models.Model):
         ])
         if self.id not in slips.ids:
             slips |= self
-        lines = slips.mapped('line_ids')
+        return slips.get_footer_amounts()
+
+    def get_footer_amounts(self):
+        """Montants du pied du bulletin, cumulés sur les bulletins de self."""
+        totals = dict.fromkeys(('BRUT', 'ITS', 'RET', 'CMU', 'Maladie', 'TCP_M', 'WORK100'), 0)
+        for line in self.line_ids:
+            if line.code in totals:
+                totals[line.code] += line.total
         return {
-            code: sum(lines.filtered(lambda l, c=code: l.code == c).mapped('total'))
-            for code in ('BRUT', 'NET_IMP', 'RET', 'TCP_M', 'WORK100')
+            'BRUT': totals['BRUT'],
+            'NET_TAXABLE': totals['BRUT'] - totals['ITS'],
+            'EMPLOYEE_CHARGES': totals['RET'] + totals['CMU'] + totals['Maladie'],
+            'TCP_M': totals['TCP_M'],
+            'WORK100': totals['WORK100'],
         }
+
+    def _get_input_only_data(self, code):
+        """Montants saisis que la règle NET lit directement, sans ligne de bulletin (DIVERS, SYPESCA)."""
+        self.ensure_one()
+        return [{
+            'sequence': line.salary_rule_id.sequence,
+            'name': line.name or line.salary_rule_id.name,
+            'amount': '{0:,.0f}'.format(round(line.amount)).replace(',', ' '),
+            'total': '{0:,.0f}'.format(round(line.amount)).replace(',', ' '),
+        } for line in self.input_line_ids if line.salary_rule_id.code == code and line.amount]
 
     def get_gross_data(self):
         """
@@ -739,8 +759,12 @@ class HrPayslip(models.Model):
         """
         data = []
         for rec in self:
+            # Le total suit les lignes imprimées, retenues sur salaire et emprunts compris
+            employee_total = sum(rec.line_ids.filtered(
+                lambda l: l.salary_rule_id.appears_on_payslip != 'never' and 412 < l.sequence <= 498
+                and l.code not in ('ACT', 'PF', 'TAXEAP', 'TAXEFP')).mapped('total'))
             vals_tvd = {
-                'total_employee': '{0:,.0f}'.format(int(rec.get_amount_rubrique('RET_DIV'))).replace(',', ' '),
+                'total_employee': '{0:,.0f}'.format(round(employee_total)).replace(',', ' '),
                 'total_employer': '{0:,.0f}'.format(round(rec.get_amount_rubrique('TTL_COT_PART'))).replace(',', ' ')
             }
             data.append(vals_tvd)
@@ -758,6 +782,7 @@ class HrPayslip(models.Model):
                     'total': '{0:,.0f}'.format(int(line.total)).replace(',', ' ')
                 }
                 data.append(vals_tfa)
+            data += rec._get_input_only_data('DIVERS')
         return data
 
     def get_tax_free_withholding(self):
@@ -772,6 +797,7 @@ class HrPayslip(models.Model):
                     'total': '{0:,.0f}'.format(int(line.total)).replace(',', ' ')
                 }
                 data.append(vals_tfw)
+            data += rec._get_input_only_data('SYPESCA')
         return data
 
     def get_leave_of_month(self):

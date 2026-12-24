@@ -4,8 +4,9 @@
         <!-- Bulletin de paie : présentation de type Sage, cadre pleine page A4 -->
         <template id="hr_payroll_custom.report_payslip_sage_page">
             <t t-set="dp" t-value="o.get_personnal_info()[0]"/>
-<t t-set="yc" t-value="o.get_year_cumuls()"/>
-            <t t-set="fmt" t-value="lambda v: '{0:,.0f}'.format(int(v or 0)).replace(',', ' ')"/>
+            <t t-set="pc" t-value="o.get_footer_amounts()"/>
+            <t t-set="yc" t-value="o.get_year_cumuls()"/>
+            <t t-set="fmt" t-value="lambda v: '{0:,.0f}'.format(round(v or 0)).replace(',', ' ')"/>
             <div class="page" style="padding:0; margin:0;">
                 <style type="text/css">
 .sg { width:100%; height:322mm; border-collapse:collapse; table-layout:fixed; font-family:Arial, Helvetica, sans-serif; font-size:12.7px; line-height:1.25; color:#000; border:1px solid #000; }
@@ -194,11 +195,11 @@
                                 </tr>
                                 <tr>
                                     <th>Période</th>
-                                    <td class="n"><span t-out="fmt(o.get_amount_rubrique('BRUT'))"/></td>
-                                    <td class="n"><span t-out="fmt(o.get_amount_rubrique('NET_IMP'))"/></td>
-                                    <td class="n"><span t-out="fmt(o.get_amount_rubrique('RET'))"/></td>
-                                    <td class="n"><span t-out="fmt(o.get_amount_rubrique('TCP_M'))"/></td>
-                                    <td class="n"><span t-out="fmt(o.get_amount_rubrique('WORK100'))"/></td>
+                                    <td class="n"><span t-out="fmt(pc['BRUT'])"/></td>
+                                    <td class="n"><span t-out="fmt(pc['NET_TAXABLE'])"/></td>
+                                    <td class="n"><span t-out="fmt(pc['EMPLOYEE_CHARGES'])"/></td>
+                                    <td class="n"><span t-out="fmt(pc['TCP_M'])"/></td>
+                                    <td class="n"><span t-out="fmt(pc['WORK100'])"/></td>
                                     <td class="n"><span t-out="fmt(o.get_amount_natural_advantage())"/></td>
                                     <td rowspan="2" class="net" style="font-size:15px; vertical-align:middle; text-align:right; padding-right:8px; border-top:0;">
                                         <span t-out="fmt(o.get_amount_rubrique('NET'))"/>
@@ -207,8 +208,8 @@
                                 <tr>
                                     <th>Année</th>
                                     <td class="n"><span t-out="fmt(yc['BRUT'])"/></td>
-                                    <td class="n"><span t-out="fmt(yc['NET_IMP'])"/></td>
-                                    <td class="n"><span t-out="fmt(yc['RET'])"/></td>
+                                    <td class="n"><span t-out="fmt(yc['NET_TAXABLE'])"/></td>
+                                    <td class="n"><span t-out="fmt(yc['EMPLOYEE_CHARGES'])"/></td>
                                     <td class="n"><span t-out="fmt(yc['TCP_M'])"/></td>
                                     <td class="n"><span t-out="fmt(yc['WORK100'])"/></td>
                                     <td class="n"><span t-out="fmt(o.get_somme_natural_advantage())"/></td>
