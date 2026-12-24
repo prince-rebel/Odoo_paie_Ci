@@ -1,8 +1,8 @@
 # -*- coding:utf-8 -*-
 
 from odoo import api, fields, _, models
+from odoo.exceptions import UserError
 from . import cnps_settings
-from itertools import groupby
 import logging
 
 _logger = logging.getLogger(__name__)
@@ -15,19 +15,11 @@ class CnpsMonthly(models.Model):
     @api.depends("line_ids", "cotisation_ids", "cnps_monthly_line_ids")
     def _get_total(self):
         for rec in self:
-            if rec.line_ids:
-                total_employee = sum([line.number_of_employees for line in rec.line_ids])
-                total_cnps_base = sum([line.retirement_plan for line in rec.line_ids])
-                total_other_base = sum([line.other_plan for line in rec.line_ids])
-                rec.total_employee = total_employee
-                rec.total_cnps_base = total_cnps_base
-                rec.total_other_base = total_other_base
-            if rec.cotisation_ids:
-                total = sum([x.amount_contributed for x in rec.cotisation_ids])
-                rec.total_amount_of_contributions = total
-            if rec.cnps_monthly_line_ids:
-                total_brut = sum([x.gross_salary for x in rec.cnps_monthly_line_ids])
-                rec.total_gross_salary = total_brut
+            rec.total_employee = sum(rec.line_ids.mapped('number_of_employees'))
+            rec.total_cnps_base = sum(rec.line_ids.mapped('retirement_plan'))
+            rec.total_other_base = sum(rec.line_ids.mapped('other_plan'))
+            rec.total_amount_of_contributions = sum(rec.cotisation_ids.mapped('amount_contributed'))
+            rec.total_gross_salary = sum(rec.cnps_monthly_line_ids.mapped('gross_salary'))
 
     name = fields.Char("Libellé")
     date_from = fields.Date("Date de début")
@@ -50,123 +42,86 @@ class CnpsMonthly(models.Model):
     def _compute_slips_count(self):
         self.slips_count = len(self.slip_ids)
 
+    def _get_slice(self, slices, employee_type, gross, daily_base):
+        """Tranche du salarié. Les salariés à l'heure suivent les tranches des journaliers."""
+        kind = 'm' if employee_type == 'm' else 'j'
+        amount = gross if kind == 'm' else daily_base
+        return slices.filtered(lambda s: s.type == kind and s.amount_min < amount <= s.amount_max)[:1]
+
     def compute(self):
         for rec in self:
             rec.line_ids.unlink()
             rec.cnps_monthly_line_ids.unlink()
             rec.cotisation_ids.unlink()
-            res = []
-            slip_obj = rec.env['hr.payslip']
-            all_slips = slip_obj.search([('date_from', '>=', rec.date_from), ('date_to', '<=', rec.date_to),
-                                         ('company_id', '=', rec.company_id.id),
-                                         ('state', 'in', ('validated', 'paid'))])
-            # if rec.type_employee != 'all':
-            #     all_slips = all_slips.filtered(lambda slip: slip.type == rec.type_employee)
+            company = rec.company_id
+            slips = self.env['hr.payslip'].search([
+                ('date_from', '>=', rec.date_from), ('date_to', '<=', rec.date_to),
+                ('company_id', '=', company.id), ('state', 'in', ('validated', 'paid'))])
+            if not slips:
+                continue
+            slices = self.env['hr_payroll_custom.cnps_slice'].search([])
+            if not slices:
+                raise UserError(_("Aucune tranche CNPS n'est paramétrée (Configuration > Tranches CNPS)."))
+
             lines = []
+            missing = self.env['hr.employee']
+            totals = {s.id: {'name': s.name, 'number_of_employees': 0, 'retirement_plan': 0, 'other_plan': 0,
+                             'cnps_monthly_id': rec.id} for s in slices}
+            for employee, employee_slips in slips.grouped('employee_id').items():
+                gross = sum(employee_slips.mapped('gross_taxable'))
+                if gross <= 0:
+                    continue
+                employee_type = employee.type or 'm'
+                days = sum(employee_slips.mapped('payable_days'))
+                daily_base = gross / days if days else gross
+                cnps_slice = rec._get_slice(slices, employee_type, gross, daily_base)
+                if not cnps_slice:
+                    missing |= employee
+                    continue
+                cnps_base = min(gross, company.max_cnps_tax_base)
+                other_base = min(gross, company.max_other_tax_base)
+                employee_rate = (company.expatriate_employee_cnps_rate if employee.nature_employe == 'expat'
+                                 else company.local_employee_cnps_rate)
+                lines.append({
+                    'employee_id': employee.id,
+                    'type': employee_type,
+                    'gross_salary': gross,
+                    'daily_base': daily_base,
+                    'cnps_slice_id': cnps_slice.id,
+                    'date_start': rec.date_from,
+                    'date_end': rec.date_to,
+                    'cnps_monthly_id': rec.id,
+                    'cnps_tax_base': cnps_base,
+                    'other_tax_base': other_base,
+                    'maternity_insurance_amount': round(other_base * company.maternity_insurance_rate / 100),
+                    'family_benefit_amount': round(other_base * company.family_benefit_rate / 100),
+                    'work_accident_amount': round(other_base * company.work_accident_rate / 100),
+                    'cnps_amount': (round(cnps_base * employee_rate / 100)
+                                    + round(cnps_base * company.employer_cnps_rate / 100)),
+                })
+                total = totals[cnps_slice.id]
+                total['number_of_employees'] += 1
+                total['retirement_plan'] += cnps_base
+                total['other_plan'] += other_base
+            if missing:
+                raise UserError(_("Aucune tranche CNPS ne correspond au salaire de : %s. Compléter les tranches "
+                                  "(Configuration > Tranches CNPS).", ', '.join(missing.mapped('name'))))
+
+            rec.line_ids.create(list(totals.values()))
+            rec.cnps_monthly_line_ids.create(lines)
+            cnps_lines = slips.line_ids.filtered(lambda l: l.code in ('CNPS', 'CNPS_P'))
             cotisations = []
-            type_cnps = rec.env['hr_payroll_custom.cnps_slice'].search([])
-            if all_slips:
-                rec.env.cr.execute("SELECT distinct(employee_id) FROM hr_payslip WHERE id=ANY(%s)", (all_slips.ids,))
-                results = rec.env.cr.fetchall()
-                if results:
-                    employee_ids = [x[0] for x in results]
-                    rec.env.cr.execute(""
-                                        "SELECT distinct(employee_id) as employee_id, sum(gross_taxable) as "
-                                        "brut_imposable,AVG(base_daily) as base_jour FROM hr_payslip "
-                                        "WHERE id=ANY(%s) AND  employee_id=ANY(%s) GROUP BY"
-                                        " employee_id", (all_slips.ids, employee_ids))
-                    data = rec.env.cr.dictfetchall()
-                    if data:
-                        for tcnps in type_cnps:
-                            l_vals = {
-                                'name': tcnps.name,
-                                'number_of_employees': 0,
-                                'retirement_plan': 0,
-                                'other_plan': 0,
-                                'cnps_monthly_id': rec.id
-                            }
-                            for dt in data:
-                                found = False
-                                employee = rec.env['hr.employee'].browse(dt['employee_id'])
-                                if employee:
-                                    if tcnps.type != 'm':
-                                        if employee.type == tcnps.type:
-                                            if tcnps.amount_min < dt['base_jour'] <= tcnps.amount_max:
-                                                found = True
-                                    else:
-                                        if employee.type == tcnps.type:
-                                            if tcnps.amount_min < dt['brut_imposable'] <= tcnps.amount_max:
-                                                found = True
-                                if found:
-                                    l_vals['number_of_employees'] += 1
-                                    val = {
-                                        'employee_id': employee.id,
-                                        'type': employee.type,
-                                        'gross_salary': dt['brut_imposable'],
-                                        'daily_base': dt['base_jour'],
-                                        'cnps_slice_id': tcnps.id,
-                                        'date_start': rec.date_from,
-                                        'date_end': rec.date_to,
-                                        'cnps_monthly_id': rec.id
-                                    }
-                                    if dt['brut_imposable'] < rec.company_id.max_cnps_tax_base:
-                                        val['cnps_tax_base'] = dt['brut_imposable']
-                                    else:
-                                        val['cnps_tax_base'] = rec.company_id.max_cnps_tax_base
-                                    l_vals['retirement_plan'] += val['cnps_tax_base']
-                                    if dt['brut_imposable'] < rec.company_id.max_other_tax_base:
-                                        val['other_tax_base'] = dt['brut_imposable']
-                                    else:
-                                        val['other_tax_base'] = rec.company_id.max_other_tax_base
-
-                                    val['maternity_insurance_amount'] = round(val['other_tax_base'] * rec.company_id. \
-                                        maternity_insurance_rate / 100)
-                                    val['family_benefit_amount'] = round(val['other_tax_base'] * rec.company_id. \
-                                        family_benefit_rate / 100)
-                                    val['work_accident_amount'] = round(val['other_tax_base'] * rec.company_id. \
-                                        work_accident_rate / 100)
-                                    if employee.nature_employe == 'local':
-                                        val['cnps_amount'] = round(val['cnps_tax_base'] * \
-                                                                   rec.company_id.local_employee_cnps_rate / 100)
-                                    else:
-                                        val['cnps_amount'] = round(val['cnps_tax_base'] * \
-                                                                   rec.company_id.expatriate_employee_cnps_rate / 100)
-                                    val['cnps_amount'] += round(val['cnps_tax_base'] * \
-                                                                rec.company_id.employer_cnps_rate / 100)
-                                    l_vals['other_plan'] += val['other_tax_base']
-                                    res.append(val)
-                            lines.append(l_vals)
-                if lines:
-                    rec.line_ids.create(lines)
-                    rec.cnps_monthly_line_ids.create(res)
-                    templates = rec.env['hr_payroll_custom.cnps_cotisation_template'].search([('company_id', '=', rec.company_id.id)])
-                    if templates:
-                        for tpl in templates:
-                            tpl_val = {
-                                'name': tpl.name,
-                                'rate': tpl.rate,
-                                'cnps_monthly_id': rec.id
-                            }
-                            if tpl.type == 'cnps':
-                                tpl_val['amount_submitted'] = rec.total_cnps_base
-                                _req_amount_contributed = "SELECT sum(total) FROM hr_payslip_line WHERE employee_id=" \
-                                                         "ANY(%(employee)s) and slip_id=ANY(%(slip)s) and " \
-                                                         "(code='CNPS' or code='CNPS_P')"
-                                _params = {
-                                    'employee':employee_ids,
-                                    'slip': all_slips.ids
-                                }
-
-                                rec.env.cr.execute(_req_amount_contributed, _params)
-                                amount_contributed = rec.env.cr.fetchall()
-                                tpl_val['amount_contributed'] = amount_contributed[0][0]
-
-                            else:
-                                tpl_val['amount_submitted'] = rec.total_other_base
-                                tpl_val['amount_contributed'] = round(tpl_val['amount_submitted'] * tpl.rate / 100)
-                            cotisations.append(tpl_val)
-                        rec.cotisation_ids.create(cotisations)
-
+            for scheme in company._get_cnps_contributions():
+                submitted = rec.total_cnps_base if scheme['type'] == 'cnps' else rec.total_other_base
+                cotisations.append({
+                    'name': scheme['name'],
+                    'rate': scheme['rate'],
+                    'cnps_monthly_id': rec.id,
+                    'amount_submitted': submitted,
+                    'amount_contributed': (sum(cnps_lines.mapped('total')) if scheme['type'] == 'cnps'
+                                           else round(submitted * scheme['rate'] / 100)),
+                })
+            rec.cotisation_ids.create(cotisations)
         return True
 
     def export_xls(self):

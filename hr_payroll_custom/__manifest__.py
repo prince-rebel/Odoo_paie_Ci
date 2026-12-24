@@ -1,6 +1,6 @@
 {
     'name': 'Personnalisation du module Paye',
-    'version': '20.0.1.9.0',
+    'version': '20.0.1.10.0',
     'summary': "Ce module permet de personnaliser le module paye natif afin de l'adapter aux réalités Ivoiriennes",
     'description': """
     - Prise en compte des primes dans le contrat
@@ -18,6 +18,7 @@
         'data/hr_salary_rule_data.xml',
         'data/prime_type_system_data.xml',
         'data/contribution_summary_data.xml',
+        'data/declaration_settings_data.xml',
 
         'views/prime_type_view.xml',
 

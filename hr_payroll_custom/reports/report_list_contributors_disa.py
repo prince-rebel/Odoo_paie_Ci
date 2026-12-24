@@ -83,7 +83,8 @@ class ReportListCntributorsDisa(models.AbstractModel):
             sheet.write(row, col + 1, line.employee_id.name, content_format)
             sheet.write(row, col + 2, line.employee_id.first_name or '', content_format)
             sheet.write(row, col + 3, line.num_cnps, content_format)
-            sheet.write(row, col + 4, line.birthday, content_format)
+            sheet.write(row, col + 4, str(line.employee_id.birthday.year) if line.employee_id.birthday else '',
+                        content_format)
             sheet.write(row, col + 5, line.hiring_date, content_format)
             sheet.write(row, col + 6, line.date_of_departure, content_format)
             sheet.write(row, col + 7, line.employee_type, content_format)

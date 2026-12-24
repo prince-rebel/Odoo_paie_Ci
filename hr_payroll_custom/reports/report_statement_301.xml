@@ -201,7 +201,7 @@
                                         </tr>
                                         <tr>
                                             <td style="border:1px solid black;text-align:center;width:70px;">
-                                                I.S<br/>4
+                                                I.T.S<br/>4
                                             </td>
                                             <td style="border:1px solid black;text-align:center;width:70px;">
                                                 C.N.<br/>5
@@ -273,6 +273,8 @@
                                         <h4>TABLEAU III.- VERIFICATION DES VERSEMENTS EFFECTUES</h4>
                                     </b>
                                 </p>
+                                <t t-set="local_lines" t-value="o.line_ids.filtered(lambda line: line.nature_employee != 'expat')"/>
+                                <t t-set="personnel_groups" t-value="[local_lines, o.line_ids - local_lines]"/>
                                 <table style="width:100%;border-collapse:collapse;">
                                     <tr>
                                         <td style="border:1px solid black;text-align:left">
@@ -323,10 +325,11 @@
                                             </b>
 
                                         </td>
-                                        <td style="border:1px solid black;text-align:center;vertical-align:top;">
+                                        <t t-foreach="personnel_groups" t-as="group">
+                                            <td style="border:1px solid black;text-align:center;vertical-align:top;">
                                             <br/>
                                             <div style="border-bottom:solid 1px black;">
-                                                <span t-out="o.total_employee"/>
+                                                <span t-out="len(group)"/>
                                             </div>
                                             <br/>
                                             <br/>
@@ -334,15 +337,7 @@
                                                 -
                                             </div>
                                         </td>
-                                        <td style="border:1px solid black;text-align:left;vertical-align:top;">
-                                            <br/>
-                                            <br/>
-                                            <div style="border-bottom:solid 1px black;"/>
-                                            <br/>
-                                            <br/>
-                                            <br/>
-                                            <div style="border-bottom:solid 1px black;"/>
-                                        </td>
+                                        </t>
                                         <td style="border:1px solid black;text-align:left;vertical-align:top;">
                                             <br/>
                                             <br/>
@@ -406,11 +401,12 @@
                                                 |05| + |06|
                                             </b>
                                         </td>
-                                        <td style="border:1px solid black;text-align:center;vertical-align:top;">
+                                        <t t-foreach="personnel_groups" t-as="group">
+                                            <td style="border:1px solid black;text-align:center;vertical-align:top;">
                                             <br/>
                                             <br/>
                                             <div style="border-bottom:solid 1px black;">
-                                                <span t-out="'{0:,.0f}'.format(o.total_amount_brut_total).replace(',', ' ')"/>
+                                                <span t-out="'{0:,.0f}'.format(sum(group.mapped('amount_brut_total'))).replace(',', ' ')"/>
                                             </div>
                                             <br/>
                                             <div style="border-bottom:solid 1px black;">
@@ -419,39 +415,20 @@
                                             </div>
                                             <br/>
                                             <div style="border-bottom:solid 1px black;">
-                                                <span t-out="'{0:,.0f}'.format(o.total_amount_brut_total).replace(',', ' ')"/>
+                                                <span t-out="'{0:,.0f}'.format(sum(group.mapped('amount_brut_total'))).replace(',', ' ')"/>
                                             </div>
                                             <br/>
                                             <br/>
                                             <br/>
                                             <div style="border-bottom:solid 1px black;">
-                                                <span t-out="'{0:,.0f}'.format(o.total_natural_advantage_software + o.total_natural_advantage_other + o.total_cash_advantage).replace(',', ' ')"/>
+                                                <span t-out="'{0:,.0f}'.format(sum(group.mapped('natural_advantage_software')) + sum(group.mapped('natural_advantage_other')) + sum(group.mapped('cash_advantage'))).replace(',', ' ')"/>
                                             </div>
                                             <br/>
                                             <div style="border-bottom:solid 1px black;">
-                                                <span t-out="'{0:,.0f}'.format(o.total_total_gross).replace(',', ' ')"/>
+                                                <span t-out="'{0:,.0f}'.format(sum(group.mapped('total_gross'))).replace(',', ' ')"/>
                                             </div>
                                         </td>
-                                        <td style="border:1px solid black;text-align:left;vertical-align:top;">
-                                            <br/>
-                                            <br/>
-                                            <br/>
-                                            <div style="border-bottom:solid 1px black;"/>
-                                            <br/>
-                                            <br/>
-                                            <div style="border-bottom:solid 1px black;"/>
-                                            <br/>
-                                            <br/>
-                                            <div style="border-bottom:solid 1px black;"/>
-                                            <br/>
-                                            <br/>
-                                            <br/>
-                                            <br/>
-                                            <div style="border-bottom:solid 1px black;"/>
-                                            <br/>
-                                            <br/>
-                                            <div style="border-bottom:solid 1px black;"/>
-                                        </td>
+                                        </t>
                                         <td style="border:1px solid black;text-align:left;vertical-align:top;">
                                             <br/>
                                             <br/>
@@ -481,7 +458,7 @@
                                             <div style="display: inline-flex;">
                                                 <b>
                                                     <div style="float:left;width:300px;">
-                                                        - I.S. |07|* 80% * 1.5 %)
+                                                        - I.T.S. retenu sur les bulletins
                                                     </div>
                                                     <div style="margin-left:300px;border-bottom:solid 1px black;border-left:solid 1px black;border-right:solid 1px black;text-align:center;">
                                                         <span t-out="'{0:,.0f}'.format(o.total_amount_is).replace(',', ' ')"/>
@@ -548,15 +525,18 @@
                                                         - Impôts à la charge de l'employeur
                                                     </div>
                                                     <div style="margin-left:300px;border-bottom:solid 1px black;border-left:solid 1px black;border-right:solid 1px black;text-align:center;">
-                                                        <span t-out="'{0:,.0f}'.format(o.total_amount_is).replace(',', ' ')"/>
-                                                        <t t-set="employer_tax" t-value="o.total_amount_is"/>
+                                                        <t t-set="employer_tax"
+                                                           t-value="o.total_employer_tax_local + o.total_employer_tax_expat"/>
+                                                        <span t-out="'{0:,.0f}'.format(employer_tax).replace(',', ' ')"/>
                                                     </div>
                                                 </b>
                                             </div>
                                             <b>
-                                                Locaux |07| * 80% * 3.5%
+                                                Locaux 1,2 % :
+                                                <span t-out="'{0:,.0f}'.format(o.total_employer_tax_local).replace(',', ' ')"/>
                                                 <br/>
-                                                Expatr |07| * 80% * 15%
+                                                Expatriés 10,4 % :
+                                                <span t-out="'{0:,.0f}'.format(o.total_employer_tax_expat).replace(',', ' ')"/>
                                             </b>
                                             <br/>
                                             <div style="display: inline-flex;">
@@ -574,65 +554,41 @@
                                                 <br/>
                                             </b>
                                         </td>
-                                        <td style="border:1px solid black;text-align:center;vertical-align:top;">
+                                        <t t-foreach="personnel_groups" t-as="group">
+                                            <td style="border:1px solid black;text-align:center;vertical-align:top;">
                                             <br/>
                                             <br/>
                                             <div style="border-bottom:solid 1px black;">
-                                                <span t-out="'{0:,.0f}'.format(o.total_amount_is).replace(',', ' ')"/>
+                                                <span t-out="'{0:,.0f}'.format(sum(group.mapped('amount_is'))).replace(',', ' ')"/>
                                             </div>
                                             <br/>
                                             <div style="border-bottom:solid 1px black;">
-                                                <span t-out="'{0:,.0f}'.format(o.total_amount_cn).replace(',', ' ')"/>
+                                                <span t-out="'{0:,.0f}'.format(sum(group.mapped('amount_cn'))).replace(',', ' ')"/>
                                             </div>
                                             <br/>
                                             <div style="border-bottom:solid 1px black;">
-                                                <span t-out="'{0:,.0f}'.format(o.total_amount_igr).replace(',', ' ')"/>
+                                                <span t-out="'{0:,.0f}'.format(sum(group.mapped('amount_igr'))).replace(',', ' ')"/>
                                             </div>
                                             <br/>
                                             <br/>
                                             <div style="border-bottom:solid 1px black;"/>
                                             <br/>
                                             <div style="border-bottom:solid 1px black;">
-                                                <span t-out="'{0:,.0f}'.format(o.total_amount_is + o.total_amount_cn + o.total_amount_igr).replace(',', ' ')"/>
+                                                <span t-out="'{0:,.0f}'.format(sum(group.mapped('amount_is')) + sum(group.mapped('amount_cn')) + sum(group.mapped('amount_igr'))).replace(',', ' ')"/>
                                             </div>
                                             <br/>
                                             <br/>
                                             <div style="border-bottom:solid 1px black;">
-                                                <span t-out="'{0:,.0f}'.format(employer_tax).replace(',', ' ')"/>
+                                                <span t-out="'{0:,.0f}'.format(sum(group.mapped('amount_employer_tax'))).replace(',', ' ')"/>
                                             </div>
                                             <br/>
                                             <br/>
                                             <div style="border-bottom:solid 1px black;">
-                                                <span t-out="'{0:,.0f}'.format(total_employee_tax + employer_tax).replace(',', ' ')"/>
+                                                <span t-out="'{0:,.0f}'.format(sum(group.mapped('amount_is')) + sum(group.mapped('amount_cn')) + sum(group.mapped('amount_igr')) + sum(group.mapped('amount_employer_tax'))).replace(',', ' ')"/>
                                             </div>
 
                                         </td>
-                                        <td style="border:1px solid black;text-align:left;vertical-align:top;">
-                                            <br/>
-                                            <br/>
-                                            <br/>
-                                            <div style="border-bottom:solid 1px black;"/>
-                                            <br/>
-                                            <br/>
-                                            <div style="border-bottom:solid 1px black;"/>
-                                            <br/>
-                                            <br/>
-                                            <div style="border-bottom:solid 1px black;"/>
-                                            <br/>
-                                            <br/>
-                                            <div style="border-bottom:solid 1px black;"/>
-                                            <br/>
-                                            <br/>
-                                            <div style="border-bottom:solid 1px black;"/>
-                                            <br/>
-                                            <br/>
-                                            <br/>
-                                            <div style="border-bottom:solid 1px black;"/>
-                                            <br/>
-                                            <br/>
-                                            <br/>
-                                            <div style="border-bottom:solid 1px black;"/>
-                                        </td>
+                                        </t>
                                         <td style="border:1px solid black;text-align:left;vertical-align:top;">
                                             <br/>
                                             <br/>

@@ -256,7 +256,8 @@ class HrPayslip(models.Model):
 
     def getCumulDataByCode(self, employee_id, code, date_from, date_to, field_name):
         payslips = self.env['hr.payslip'].search([('date_from', '>=', date_from), ('date_to', '<=', date_to),
-                                                  ('employee_id', '=', employee_id)])
+                                                  ('employee_id', '=', employee_id),
+                                                  ('state', 'in', ('validated', 'paid'))])
         cumul_amount = 0
         for payslip in payslips:
             cumul_amount += payslip.getDatabyCode(code, payslip.line_ids, field_name)

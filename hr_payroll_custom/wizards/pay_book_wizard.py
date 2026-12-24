@@ -42,7 +42,7 @@ class PayBook(models.TransientModel):
         """
         _req_payslip_line = f" SELECT SUM(total) FROM hr_payslip_line pl INNER JOIN hr_payslip p ON p.id = pl.slip_id " \
                             f"WHERE pl.employee_id = {id_employee} AND pl.code = '{code}' AND p.date_from >= " \
-                            f"'{date_from}' AND p.date_to <= '{date_to}' AND p.company_id = {id_company}"
+                            f"'{date_from}' AND p.date_to <= '{date_to}' AND p.company_id = {id_company} AND p.state IN ('validated', 'paid')"
         self.env.cr.execute(_req_payslip_line)
         payslip_line = self.env.cr.dictfetchall()
         return payslip_line[0]['sum'] if payslip_line[0]['sum'] else 0
@@ -62,7 +62,7 @@ class PayBook(models.TransientModel):
 
         _req_cumul_payslip_line = f" SELECT SUM(total) FROM hr_payslip_line pl INNER JOIN hr_payslip p ON p.id = pl.slip_id" \
                                   f" WHERE pl.code = '{code}' AND p.date_from >= '{date_from}' AND p.date_to <= '{date_to}' " \
-                                  f"AND p.company_id = {id_company}"
+                                  f"AND p.company_id = {id_company} AND p.state IN ('validated', 'paid')"
         self.env.cr.execute(_req_cumul_payslip_line)
         cumul_payslip_line = self.env.cr.dictfetchall()
         return cumul_payslip_line[0]['sum'] if cumul_payslip_line[0]['sum'] else 0
@@ -78,11 +78,11 @@ class PayBook(models.TransientModel):
 
             # 1- récuperer les employés qui ont un bulletin dans la période définie
             _req_ids_employee = f"SELECT id, employee_id FROM hr_payslip where date_from = '{date_from}' AND " \
-                                f"date_to = '{date_to}' AND company_id = {id_company};"
+                                f"date_to = '{date_to}' AND company_id = {id_company} AND state IN ('validated', 'paid');"
             self.env.cr.execute(_req_ids_employee)
             ids_employee = self.env.cr.dictfetchall()
             if not ids_employee:
-                raise ValidationError(_("Aucune donnée à afficher. Il n'y a pas de bulletin de ce type et cette "
+                raise ValidationError(_("Aucune donnée à afficher. Il n'y a pas de bulletin validé de cette "
                                         "société pour cette période. Merci de faire les corrections nécessaires"))
 
             ids_emp = [x['employee_id'] for x in ids_employee]

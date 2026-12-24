@@ -32,7 +32,8 @@ class PayrollByPost(models.TransientModel):
             for employee in employees:
                 number_payslips = self.env['hr.payslip'].search_count([('date_from', '>=', date_from),
                                                                        ('date_to', '<=', date_to),
-                                                                       ('employee_id', '=', employee.id)])
+                                                                       ('employee_id', '=', employee.id),
+                                                                       ('state', 'in', ('validated', 'paid'))])
                 if number_payslips >= 1:
                     rate = number_payslips
                 else:

@@ -52,9 +52,18 @@ class HrEmployee(models.Model):
             else:
                 emp.cmu_employee_amount = emp.cmu_employer_amount = 0
 
+    def _get_validated_slips(self, date_from, date_to):
+        return self.slip_ids.filtered(lambda slip: slip.state in ('validated', 'paid')
+                                      and slip.date_from >= date_from and slip.date_to <= date_to)
+
+    def getMonthsWorkedByPeriod(self, date_from, date_to):
+        """Nombre de mois payés sur la période : un mois incomplet compte pour un."""
+        payslips = self._get_validated_slips(date_from, date_to).filtered(lambda slip: slip.payable_days > 0)
+        return len({(slip.date_from.year, slip.date_from.month) for slip in payslips})
+
     def getTotalRubriqueByPeriod(self, code, date_from, date_to):
         amount = 0
-        payslips = self.slip_ids.filtered(lambda slip: slip.date_from >= date_from and slip.date_to <= date_to)
+        payslips = self._get_validated_slips(date_from, date_to)
         if payslips:
             p_lines = self.env['hr.payslip.line'].search([('code', '=', code), ('slip_id', 'in', payslips.ids)])
             if p_lines:
@@ -72,7 +81,7 @@ class HrEmployee(models.Model):
         """
         amount = 0
         max_other_tax_base = self.company_id.max_other_tax_base
-        payslips = self.slip_ids.filtered(lambda slip: slip.date_from >= date_from and slip.date_to <= date_to)
+        payslips = self._get_validated_slips(date_from, date_to)
         if payslips:
             p_lines = self.env['hr.payslip.line'].search([('code', '=', code), ('slip_id', 'in', payslips.ids)])
             if p_lines:
@@ -81,7 +90,7 @@ class HrEmployee(models.Model):
 
     def getAmountRubriqueByPeriod(self, code, date_from, date_to):
         amount = 0
-        payslips = self.slip_ids.filtered(lambda slip: slip.date_from >= date_from and slip.date_to <= date_to)
+        payslips = self._get_validated_slips(date_from, date_to)
         if payslips:
             p_lines = self.env['hr.payslip.line'].search([('code', '=', code), ('slip_id', 'in', payslips.ids)])
             if p_lines:

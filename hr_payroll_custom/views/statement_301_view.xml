@@ -32,7 +32,8 @@
                                         <field name="natural_advantage_other" sum="Total autre avantage en nature"/>
                                         <field name="cash_advantage" sum="Total avantage en espèce"/>
                                         <field name="total_gross" sum="Total après retraitement"/>
-                                        <field name="amount_is" sum="Total IS"/>
+                                        <field name="amount_is" sum="Total ITS"/>
+                                        <field name="amount_employer_tax" sum="Total impôt employeur"/>
                                         <field name="amount_cn" sum="Total CN"/>
                                         <field name="amount_igr" sum="Total IGR"/>
                                     </list>
@@ -47,6 +48,7 @@
                                             <field name="cash_advantage"/>
                                             <field name="total_gross"/>
                                             <field name="amount_is"/>
+                                            <field name="amount_employer_tax"/>
                                             <field name="amount_cn"/>
                                             <field name="amount_igr"/>
                                             <field name="amount_tp"/>
