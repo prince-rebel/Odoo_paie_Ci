@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-from odoo import fields, models, api
+from odoo import fields, models, api, _
 
 
 class ResCompany(models.Model):
@@ -53,3 +53,19 @@ class ResCompany(models.Model):
             ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre',
              'Octobre', 'Novembre', 'Décembre'], start=1)],
         string="Mois de versement de la gratification", default='12')
+
+    def _get_cnps_contributions(self):
+        """Lignes de cotisation CNPS des déclarations : celles saisies pour la société, ou à défaut ses taux,
+        les mêmes que ceux des bulletins."""
+        self.ensure_one()
+        templates = self.env['hr_payroll_custom.cnps_cotisation_template'].search(
+            [('company_id', 'in', (False, self.id))], order='sequence')
+        if templates:
+            return [{'name': t.name, 'rate': t.rate, 'type': t.type} for t in templates]
+        return [
+            {'name': _("Régime de retraite"), 'type': 'cnps',
+             'rate': round(self.local_employee_cnps_rate + self.employer_cnps_rate, 2)},
+            {'name': _("Assurance maternité"), 'type': 'other', 'rate': self.maternity_insurance_rate},
+            {'name': _("Prestations familiales"), 'type': 'other', 'rate': self.family_benefit_rate},
+            {'name': _("Accidents du travail"), 'type': 'other', 'rate': self.work_accident_rate},
+        ]

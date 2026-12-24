@@ -24,7 +24,8 @@ class PayrollDisa(models.Model):
         res = []
         employees = self.env['hr.employee'].search(
             [('company_id', '=', self.company_id.id), ('active', 'in', (True, False)),
-             ('type', 'in', ('h', 'j', 'm'))], order='registration_number')
+             ('slip_ids', 'any', [('date_from', '>=', self.date_from), ('date_to', '<=', self.date_to),
+                                  ('state', 'in', ('validated', 'paid'))])], order='registration_number')
         if employees:
             for emp in employees:
                 employee_type = 'M'
@@ -40,7 +41,7 @@ class PayrollDisa(models.Model):
                     'hiring_date': emp.hiring_date.strftime("%d/%m/%Y") if emp.hiring_date else '',
                     'date_of_departure': emp.departure_date.strftime("%d/%m/%Y") if emp.departure_date else '',
                     'employee_type': employee_type,
-                    'work_time': emp.getTotalRubriqueByPeriod('CON', self.date_from, self.date_to) / 30,
+                    'work_time': emp.getMonthsWorkedByPeriod(self.date_from, self.date_to),
                     'total_gross': emp.getTotalRubriqueByPeriod('BRUT', self.date_from, self.date_to),
                     'other_gross': emp.getBaseATPF('BRUT', self.date_from, self.date_to),
                     'cnps_gross': emp.getAmountRubriqueByPeriod('CNPS', self.date_from, self.date_to),
@@ -59,18 +60,18 @@ class PayrollDisa(models.Model):
             cnps_month.disa_id = self.id
             cnps_monthly_ids.append(cnps_month.id)
 
-        contribution_scheme = self.env['hr_payroll_custom.cnps_cotisation_template'].search(
-            [('company_id', 'in', (False, self.company_id.id))], order='sequence')
+        contribution_scheme = self.company_id._get_cnps_contributions()
 
         if contribution_scheme:
             contribution_scheme_data = []
             for line in contribution_scheme:
                 vals = {
-                    'name': line.name,
-                    'rate': line.rate,
-                    'amount_submitted': self.total_general_retraite if line.type == 'cnps' else self.total_cotisation_pf_am,
-                    'amount': (line.rate * self.total_general_retraite) / 100 if line.type == 'cnps' else
-                    (line.rate * self.total_cotisation_pf_am) / 100,
+                    'name': line['name'],
+                    'rate': line['rate'],
+                    'amount_submitted': self.total_general_retraite if line['type'] == 'cnps'
+                    else self.total_cotisation_pf_am,
+                    'amount': line['rate'] / 100 * (self.total_general_retraite if line['type'] == 'cnps'
+                                                    else self.total_cotisation_pf_am),
                     'disa_id': self.id,
                 }
                 contribution_scheme_data.append(vals)
@@ -95,12 +96,10 @@ class PayrollDisa(models.Model):
 
     @api.depends('disa_line_ids')
     def _compute(self):
-        if self.disa_line_ids:
-            self.total_general_brut = sum(x.total_gross for x in self.disa_line_ids)
-            self.total_cotisation_pf_am = sum(y.other_gross for y in self.disa_line_ids)
-            self.total_general_retraite = sum(z.cnps_gross for z in self.disa_line_ids)
-        else:
-            pass
+        for rec in self:
+            rec.total_general_brut = sum(rec.disa_line_ids.mapped('total_gross'))
+            rec.total_cotisation_pf_am = sum(rec.disa_line_ids.mapped('other_gross'))
+            rec.total_general_retraite = sum(rec.disa_line_ids.mapped('cnps_gross'))
 
 
 class PayrollDisaLine(models.Model):

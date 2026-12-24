@@ -62,7 +62,11 @@ odoo-bin -d <database> -i hr_custom,hr_holidays_custom,hr_payroll_custom,payroll
 - Les entrées de bulletin (« autres entrées ») sont des règles salariales. Un type de prime crée sa règle automatiquement.
 - Le type de congé « Congés payés » (code `CONG`) est créé par `hr_holidays_custom`.
 - Les heures supplémentaires demandent des types de prestation de codes `HS15`, `HS50`, `HS75` et `HS100`, à créer dans Odoo.
-- L'allocation de congés demande de cocher les règles concernées (« utilisée pour le calcul des congés ») ; le livre de paie demande de cocher les règles à afficher.
+- L'allocation de congés demande de cocher les règles concernées (« utilisée pour le calcul des congés »).
+- Livre de paie : les règles principales sont cochées d'origine ; cocher les autres au besoin. Il ne compte que les bulletins validés ou payés, comme la DISA et l'État 301.
+- CNPS et DISA : les cinq tranches de l'appel de cotisation sont livrées (75 000 et 3 375 000 FCFA par mois). Le seuil journalier de 3 462 FCFA est déduit de l'ancien imprimé (3 231 FCFA pour 70 000), à confirmer avec la CNPS. Sans « ligne de cotisation » saisie pour la société, les taux de la fiche société sont utilisés. Un salarié sans « Type » compte comme mensuel ; sans tranche correspondante, la déclaration s'arrête avec un message.
+- État 301 : l'ITS et l'impôt de l'employeur viennent des bulletins. Colonnes 8 et 9 : impôt employeur des locaux et des expatriés. La DGI a publié un nouveau modèle en juin 2025 : celui du module reste l'ancien, adapté à l'ITS unique, à comparer avant le dépôt.
+- Catégories d'employés : les codes CS, CA, AM, EM et OU donnent les effectifs de l'État 301, ne pas les changer.
 - Transport : la part au-delà du plafond de la société se règle sur la prime de l'employé (payée et imposée par défaut, payée sans impôt, ou non payée).
 - Entrée ou sortie en cours de mois : paie au prorata des jours sous contrat, sur 30, d'après les dates de contrat.
 - Dans une règle salariale, utiliser `payslip.get_prorata()` pour la part du mois payée. L'ancienne règle `TX` est archivée : la Paie arrondit chaque ligne au franc et 0,5 devenait 1.

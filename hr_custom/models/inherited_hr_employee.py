@@ -124,7 +124,7 @@ class HrEmployee(models.Model):
     identification_cnps = fields.Char('N° CNPS', size=12)
     employee_category_id = fields.Many2one('hr_custom.employee_category', 'Catégorie employé',
                                            help="Catégorie de l'employé. Ex: Cadre, Employé, Agent de maitrise...")
-    type = fields.Selection(Type_employee, 'Type', default=False,
+    type = fields.Selection(Type_employee, 'Type', default='m',
                             help="Ce type est utilisé pour la génération des déclations sociales/fiscales telle que "
                                  "la CNPS")
     identification_cmu = fields.Char('N° CMU')

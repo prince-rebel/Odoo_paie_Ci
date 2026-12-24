@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paramétrage par défaut des déclarations. noupdate : les ajustements faits chez le client ne sont pas
+         écrasés à la mise à jour. -->
+    <data noupdate="1">
+
+        <!-- Tranches de l'appel de cotisation CNPS (imprimé EN-GRC-01), avec les plafonds en vigueur :
+             75 000 et 3 375 000 F par mois. Le seuil journalier de l'imprimé (3 231 F pour 70 000 F par mois) est
+             relevé dans la même proportion : 3 462 F, à confirmer avec la CNPS. -->
+        <record id="cnps_slice_daily_low" model="hr_payroll_custom.cnps_slice">
+            <field name="name">Horaires, journaliers et occasionnels inférieurs ou égaux à 3 462 F par jour</field>
+            <field name="type">j</field>
+            <field name="sequence">10</field>
+            <field name="amount_min">0</field>
+            <field name="amount_max">3462</field>
+        </record>
+        <record id="cnps_slice_daily_high" model="hr_payroll_custom.cnps_slice">
+            <field name="name">Horaires, journaliers et occasionnels supérieurs à 3 462 F par jour</field>
+            <field name="type">j</field>
+            <field name="sequence">20</field>
+            <field name="amount_min">3462</field>
+            <field name="amount_max">999999999</field>
+        </record>
+        <record id="cnps_slice_monthly_low" model="hr_payroll_custom.cnps_slice">
+            <field name="name">Mensuels inférieurs ou égaux à 75 000 F par mois</field>
+            <field name="type">m</field>
+            <field name="sequence">30</field>
+            <field name="amount_min">0</field>
+            <field name="amount_max">75000</field>
+        </record>
+        <record id="cnps_slice_monthly_mid" model="hr_payroll_custom.cnps_slice">
+            <field name="name">Mensuels supérieurs à 75 000 F et inférieurs ou égaux à 3 375 000 F par mois</field>
+            <field name="type">m</field>
+            <field name="sequence">40</field>
+            <field name="amount_min">75000</field>
+            <field name="amount_max">3375000</field>
+        </record>
+        <record id="cnps_slice_monthly_high" model="hr_payroll_custom.cnps_slice">
+            <field name="name">Mensuels supérieurs à 3 375 000 F par mois</field>
+            <field name="type">m</field>
+            <field name="sequence">50</field>
+            <field name="amount_min">3375000</field>
+            <field name="amount_max">999999999</field>
+        </record>
+
+        <!-- FDFP. L'État 301 imprime la séquence 1 en taxe d'apprentissage et la séquence 2 en formation continue. -->
+        <record id="fdfp_settings_apprenticeship" model="hr_payroll_custom.fdfp_settings">
+            <field name="rule_id" ref="salary_rule_taxeap"/>
+            <field name="rate">0.4</field>
+            <field name="sequence">1</field>
+        </record>
+        <record id="fdfp_settings_training" model="hr_payroll_custom.fdfp_settings">
+            <field name="rule_id" ref="salary_rule_taxefp"/>
+            <field name="rate">1.2</field>
+            <field name="sequence">2</field>
+        </record>
+    </data>
+</odoo>

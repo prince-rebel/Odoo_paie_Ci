@@ -2,7 +2,8 @@
 
 from odoo import api, fields, _, models
 
-Type_employee = [('j', 'Journalier'), ('m', 'Mensuel')]
+Type_employee = [('h', 'Horaire'), ('j', 'Journalier'), ('m', 'Mensuel')]
+Type_slice = [('j', 'Horaire et journalier'), ('m', 'Mensuel')]
 Type_cotisation = [('cnps', 'Régime de retraite'), ('other', 'Autres régimes')]
 
 class CnpsSlice(models.Model):
@@ -13,9 +14,9 @@ class CnpsSlice(models.Model):
     name = fields.Char("Libellé")
     active = fields.Boolean("Actif", default=True)
     sequence = fields.Integer('Sequence', default=10)
-    amount_min = fields.Float("Montant Min", default=0.0)
-    amount_max = fields.Float('Montant Max', default=0.0)
-    type = fields.Selection(Type_employee, 'Type', default=False)
+    amount_min = fields.Float("Montant Min", default=0.0, help="Non compris. Par jour pour les horaires et journaliers.")
+    amount_max = fields.Float('Montant Max', default=0.0, help="Compris. Par jour pour les horaires et journaliers.")
+    type = fields.Selection(Type_slice, 'Type', default=False)
 
 
 class CnpsCotisationTemplate(models.Model):
