@@ -186,6 +186,28 @@ class PayrollBalanceAnyAccount(models.Model):
             for allocation, data in allocations.items() if allocation
         )
 
+    def _has_leave_counter(self):
+        self.ensure_one()
+        return bool(self.env['hr.leave.allocation'].search_count([
+            ('employee_id', '=', self.employee_id.id), ('work_entry_type_id.code', '=', 'CONG'),
+            ('state', '=', 'validate')], limit=1))
+
+    def _create_exit_payslip(self, first_day_month):
+        """Bulletin provisoire du mois de sortie, payé jusqu'à la date de sortie même si la fin de contrat n'est pas
+        saisie. Il sert au calcul et est supprimé ensuite."""
+        self.ensure_one()
+        locale = self.env.context.get('lang') or 'fr_FR'
+        month = babel.dates.format_date(date=first_day_month, format='MMMM-y', locale=locale)
+        return self.env['hr.payslip'].with_context(
+            payslip_end_date=self.end_date, payslip_resignation=bool(self.deposit_date)).create({
+                'name': _('Salary Slip of %s for %s') % (self.employee_id.name, month),
+                'employee_id': self.employee_id.id,
+                'date_from': first_day_month,
+                'date_to': first_day_month + relativedelta.relativedelta(days=-1, months=1),
+                'version_id': self.version_id.id,
+                'struct_id': self.version_id.structure_type_id.default_struct_id.id,
+            })
+
     def action_compute(self):
         """Bouton « Calculer ». L'indemnité de départ dépend de la moyenne des bruts, connue seulement à la fin
         du calcul : un second passage est nécessaire pour qu'elle soit comprise dans le net."""
@@ -203,38 +225,21 @@ class PayrollBalanceAnyAccount(models.Model):
                     raise ValidationError(_("La date de départ effective doit être supérieur à la date de dépôt de la "
                                     "lettre de démission. Merci de faire les corrections nécessaires."))
 
-                if rec.end_date and rec.date_return_last_holidays:
-                    duration_presence = relativedelta.relativedelta(rec.end_date, rec.date_return_last_holidays)
+                last_return = rec.date_return_last_holidays or rec.hiring_date
+                if rec.end_date and last_return:
+                    duration_presence = relativedelta.relativedelta(rec.end_date + relativedelta.relativedelta(days=1),
+                                                                    last_return)
                     days_presence = duration_presence.years * 360 + duration_presence.months * 30 + duration_presence.days
-                    facteur = rec.company_id.number_holidays_locaux if rec.employee_id.nature_employe == 'local' \
-                        else rec.company_id.number_holidays_expat
+                    facteur = rec.company_id.number_holidays_expat if rec.employee_id.nature_employe == 'expat' \
+                        else rec.company_id.number_holidays_locaux
                     acquired_leave = facteur * days_presence / 30
                     # Prise en compte des jours supplémentaires liés à une décoration"
                     if rec.medal_leave > 0:
                         acquired_leave += rec.medal_leave
-                    # determination des jours suplémentaires liés à l'ancienneté
-                    seniority_in_years = rec.seniority_years
-                    if 5 <= seniority_in_years < 10:
-                        acquired_leave += 1
-                    elif 10 <= seniority_in_years < 15:
-                        acquired_leave += 2
-                    elif 15 <= seniority_in_years < 20:
-                        acquired_leave += 3
-                    elif 20 <= seniority_in_years < 25:
-                        acquired_leave += 5
-                    elif 25 <= seniority_in_years < 30:
-                        acquired_leave += 7
-                    elif seniority_in_years >= 30:
-                        acquired_leave += 8
-                    else:
-                        pass
-                    if rec.employee_id.gender == 'female':
-                        if rec.employee_id.age < 21:
-                            acquired_leave += 2 * rec.employee_id.social_children
-                        else:
-                            if rec.employee_id.social_children >= 4:
-                                acquired_leave += 2 * (rec.employee_id.social_children - 3)
-                    calendar_days_off = round(round(acquired_leave) + round(acquired_leave) / 6)
+                    # Les jours d'ancienneté et de mère sont dus par année de service (Code du travail, art. 25.2)
+                    acquired_leave += (rec.employee_id._get_extra_leave_days(rec.end_date)
+                                       * min(days_presence / 360, 1))
+                    calendar_days_off = rec.employee_id._get_calendar_leave_days(acquired_leave)
                     payslips = rec.env['hr.payslip'].search(
                         [('employee_id', '=', rec.employee_id.id), ('state', 'in', ('validated', 'paid')),
                          ('date_to', '<=', rec.end_date)],
@@ -362,36 +367,29 @@ class PayrollBalanceAnyAccount(models.Model):
                     bonus_on_gross = 0  # bonus pour augmenter le brut du dernier bulletin
                     # Calcul de la gratification
                     year = rec.end_date.year
-                    first_day_year = str(year) + '-01-01'
-                    first_day_year = datetime.strptime(first_day_year, '%Y-%m-%d')
-                    delta_days = relativedelta.relativedelta(rec.end_date,
-                                                             first_day_year) + relativedelta.relativedelta(
-                        days=1)
-                    delta_days = min(delta_days.months * 30 + delta_days.days, 360)
-                    gratification_rate = (rec.company_id.gratification_rate or 0.0) / 100.0
-                    if rec.end_date.month != 12:
-                        quotient_days_bonus = delta_days / 360
-                        vals_recap_amount = round(rec.sum_salary_elements * gratification_rate * quotient_days_bonus)
-                        bonus_on_gross += vals_recap_amount
+                    first_day_month = rec.end_date.replace(day=1)
+                    payslip_id = rec._create_exit_payslip(first_day_month)
+                    gratification = payslip_id.get_gratification_amount()
+                    if gratification:
+                        bonus_on_gross += gratification
                         vals_recap = {
                             'balance_any_account_id': rec.id,
                             'rule_id': rec.get_id_by_code('GRATIF'),
-                            'name': 'Gratification (' + str(delta_days) + ' jours)',
-                            'amount': vals_recap_amount
+                            'name': 'Gratification (' + str(payslip_id.get_gratification_days()) + ' jours)',
+                            'amount': gratification
                         }
                         gross_salary_leave += vals_recap['amount']
                         gross_account_balance += vals_recap['amount']
                         res_recap.append(vals_recap)
-                    else:
-                        pass
 
                     if rec.holiday_bonuses:
+                        gratification_rate = (rec.company_id.gratification_rate or 0.0) / 100.0
                         quotient_days_bonus = calendar_days_off / 360
                         vals_recap = {
                             'balance_any_account_id': rec.id,
                             'rule_id': rec.get_id_by_code('GRATIF'),
                             'name': 'Gratification/Congé (' + str(calendar_days_off) + ' jours)',
-                            'amount': round(rec.sum_salary_elements * gratification_rate * quotient_days_bonus)
+                            'amount': round(payslip_id._get_reference_gross() * gratification_rate * quotient_days_bonus)
                         }
                         gross_salary_leave += vals_recap['amount']
                         gross_account_balance += vals_recap['amount']
@@ -410,29 +408,28 @@ class PayrollBalanceAnyAccount(models.Model):
                         }
                         res_not_taxable.append(vals_not_taxable)
 
-                    leave_not_taken = ceil(rec._get_remaining_paid_leaves())
-
-                    vals_recap_amout = round(((rec.sum_salary_elements - bonus_transport) / 30) * leave_not_taken)
-                    bonus_on_gross += vals_recap_amout
-                    vals_recap = {
-                        'balance_any_account_id': rec.id,
-                        'rule_id': rec.get_id_by_code('CONG'),
-                        'name': "Congés non pris (" + str(leave_not_taken) + " jours)",
-                        'amount': vals_recap_amout
-                    }
-                    gross_salary_leave += vals_recap['amount']
-                    gross_account_balance += vals_recap['amount']
-                    res_recap.append(vals_recap)
+                    # Une seule indemnité compensatrice de congés (Code du travail, art. 25.8) : les jours restants au
+                    # compteur du salarié, ou les jours acquis depuis le dernier retour s'il n'a pas de compteur.
+                    if rec._has_leave_counter():
+                        calendar_days_off = max(ceil(rec._get_remaining_paid_leaves()
+                                                     + rec.employee_id._get_calendar_leave_days(rec.medal_leave)), 0)
+                    leave_amount = round(payslip_id._get_leave_daily_rate() * calendar_days_off)
+                    bonus_on_gross += leave_amount
+                    gross_account_balance += leave_amount
+                    if leave_amount:
+                        res_recap.append({
+                            'balance_any_account_id': rec.id,
+                            'rule_id': rec.get_id_by_code('CONG'),
+                            'name': 'Indemnité compensatrice de congés (' + str(calendar_days_off) + ' jours)',
+                            'amount': leave_amount
+                        })
 
                     # Période etalement
-                    month = rec.end_date.month
-                    first_day_month = str(year) + '-' + str(month) + '-01'
-                    first_day_month = datetime.strptime(first_day_month, '%Y-%m-%d')
                     days_worked = relativedelta.relativedelta(rec.end_date,
                                                               first_day_month) + relativedelta.relativedelta(
                         days=1)
                     days_worked = min(days_worked.days, 30)
-                    rec.spreading_period = notice_paid + days_worked + leave_not_taken + calendar_days_off
+                    rec.spreading_period = notice_paid + days_worked + calendar_days_off
                     # la moyenne n'est connue qu'à la fin du premier calcul
                     if rec.motif_fin_contract_id.indemnity and rec.average_gross:
                         bonus = (rec.taxable_indemnity / rec.average_gross) * 30
@@ -443,23 +440,7 @@ class PayrollBalanceAnyAccount(models.Model):
                     Création et calcul du bulletin de l'employé. Ensuite récupération du montant du BRUT et du Transport 
                     et suppression du bulletin            
                     """
-                    date_to = first_day_month + relativedelta.relativedelta(days=-1, months=1)
-                    # le mois n'est payé que jusqu'à la date de sortie, même si la fin de contrat n'est pas saisie
-                    payslip_obj = self.env['hr.payslip'].with_context(
-                        payslip_end_date=rec.end_date, payslip_resignation=bool(rec.deposit_date))
-                    version = self.env['hr.version'].browse(rec.version_id.id)
                     locale = self.env.context.get('lang') or 'fr_FR'
-
-                    vals = {
-                        'name': _('Salary Slip of %s for %s') % (
-                            rec.employee_id.name, babel.dates.format_date(date=first_day_month, format='MMMM-y', locale=locale)),
-                        'employee_id': rec.employee_id.id,
-                        'date_from': first_day_month,
-                        'date_to': date_to,
-                        'version_id': version.id,
-                        'struct_id': version.structure_type_id.default_struct_id.id
-                    }
-                    payslip_id = payslip_obj.create(vals)
                     payslip_id.compute_sheet()
                     monthly_salary_amount = self.env['hr.payslip.line'].search([('slip_id', '=', payslip_id.id),
                                                                                 ('code', '=', 'BRUT')], limit=1)
@@ -510,17 +491,7 @@ class PayrollBalanceAnyAccount(models.Model):
                     payslip_id.write({'state': 'draft'})
                     payslip_id.unlink()
 
-                    # calcul des indemnités de congés
                     rec.gross_salary_leave += gross_salary_leave
-                    average_holiday_salary = rec.gross_salary_leave / days_presence if days_presence else 0
-                    vals_recap = {
-                        'balance_any_account_id': rec.id,
-                        'rule_id': rec.get_id_by_code('CONG'),
-                        'name': 'Allocation congés (' + str(calendar_days_off) + ' jours)',
-                        'amount': round(average_holiday_salary * calendar_days_off)
-                    }
-                    gross_account_balance += vals_recap['amount']
-                    res_recap.append(vals_recap)
 
                     """Ajoute des indemnités depart à la retraite dans le calcul solde de tout compte"""
                     if rec.total_indemnity > 0:

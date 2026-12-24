@@ -59,6 +59,9 @@ class HrPayslip(models.Model):
     payable_days = fields.Float("Jours payés", compute='_compute_payable_days', store=True, digits=(16, 2),
                                 help="Jours payés du mois, sur 30. Inférieur à 30 pour une entrée ou une sortie en "
                                      "cours de mois, ou une absence non payée.")
+    paid_leave_days = fields.Float("Jours de congés payés", readonly=True, copy=False, digits=(16, 2),
+                                   help="Jours du mois couverts par l'allocation de congés, sur 30. Ils sont retirés "
+                                        "des jours travaillés pour ne pas être payés deux fois.")
     slip_seniority_year = fields.Integer("Nombre d'année", compute=_get_anciennete)  # payslip_an_anciennete
     slip_seniority_month = fields.Integer("Nombre de mois (Ancienneté)",
                                           compute=_get_anciennete)  # payslip_mois_anciennete
@@ -105,7 +108,7 @@ class HrPayslip(models.Model):
             else:
                 slip.mois_travailles = mois_bulletin
                 
-    @api.depends('employee_id', 'version_id', 'date_from', 'date_to')
+    @api.depends('employee_id', 'version_id', 'struct_id', 'date_from', 'date_to')
     def _compute_payable_days(self):
         """Jours payés du mois, sur une base de 30 : jours sous contrat moins absences non payées.
 
@@ -115,24 +118,35 @@ class HrPayslip(models.Model):
         for slip in self:
             if slip.state != 'draft':
                 continue
+            if slip._is_gratification_slip():
+                slip.payable_days = 0
+                continue
             if self.env.context.get('payslip_full_month') or not (slip.date_from and slip.date_to):
                 slip.payable_days = 30
                 continue
             covered = slip._get_contract_dates()
-            # Le 30e jour est le dernier jour de la période : les mois de 28 ou 31 jours comptent aussi 30 jours,
-            # et une sortie suivie d'une entrée le lendemain donne toujours 30 au total.
-            days = [min(slip.date_from + relativedelta.relativedelta(days=n), slip.date_to) for n in range(29)]
-            days.append(slip.date_to)
-            contract_days = sum(day in covered for day in days)
+            contract_days = slip._get_contract_days(covered)
             absent, unpaid = slip._get_absent_days(covered)
             if absent:
-                # Un jour d'absence vaut un trentième. Au-delà de la moitié du mois, on compte plutôt les jours
-                # restants : une absence sur tout le mois vaut 30 jours, même en février.
-                absent_base = absent
-                if absent > len(covered) / 2:
-                    absent_base = contract_days - min(len(covered) - absent, contract_days)
-                unpaid = absent_base * unpaid / absent
+                unpaid = slip._get_absence_base(absent, covered) * unpaid / absent
             slip.payable_days = round(max(contract_days - unpaid, 0), 2)
+
+    def _get_contract_days(self, covered):
+        """Jours sous contrat, sur 30. Le 30e jour est le dernier jour de la période : les mois de 28 ou 31 jours
+        comptent aussi 30 jours, et une sortie suivie d'une entrée le lendemain donne toujours 30 au total."""
+        self.ensure_one()
+        days = [min(self.date_from + relativedelta.relativedelta(days=n), self.date_to) for n in range(29)]
+        days.append(self.date_to)
+        return sum(day in covered for day in days)
+
+    def _get_absence_base(self, absent, covered):
+        """Un jour d'absence vaut un trentième. Au-delà de la moitié du mois, on compte plutôt les jours restants :
+        une absence sur tout le mois vaut 30 jours, même en février."""
+        self.ensure_one()
+        if absent <= len(covered) / 2:
+            return absent
+        contract_days = self._get_contract_days(covered)
+        return contract_days - min(len(covered) - absent, contract_days)
 
     def get_prorata(self):
         """Part du mois payée, de 0 à 1, pour les règles salariales.
@@ -142,8 +156,8 @@ class HrPayslip(models.Model):
         """
         self.ensure_one()
         attendance = self.worked_days_line_ids.filtered(lambda line: line.code == ATTENDANCE_CODE)
-        days = sum(attendance.mapped('number_of_days')) if attendance else self.payable_days
-        return min(days / 30, 1.0)
+        days = sum(attendance.mapped('number_of_days')) if attendance else self.payable_days - self.paid_leave_days
+        return max(min(days / 30, 1.0), 0.0)
 
     def _get_contract_dates(self):
         """Dates de la période couvertes par un contrat."""
@@ -196,7 +210,7 @@ class HrPayslip(models.Model):
         return sum(absent.values()), sum(min(value, 1.0) for value in unpaid.values())
 
     @api.depends('version_id.fixed_premiums_ids.amount', 'version_id.fixed_premiums_ids.prime_type_id',
-                 'version_id.fixed_premiums_ids.transport_excess', 'payable_days')
+                 'version_id.fixed_premiums_ids.transport_excess', 'payable_days', 'paid_leave_days')
     def _compute_input_line_ids(self):
         """Ajoute au bulletin une entrée par prime fixe du dossier employé."""
         super()._compute_input_line_ids()
@@ -217,6 +231,8 @@ class HrPayslip(models.Model):
         """
         self.ensure_one()
         vals_list = []
+        if self._is_gratification_slip():
+            return vals_list
         ceiling = self.company_id.bonus_transport or 30000
         structure_rules = self.struct_id.rule_ids
         for premium in self.version_id.fixed_premiums_ids:
@@ -229,7 +245,7 @@ class HrPayslip(models.Model):
                                     else 'hr_payroll_custom.salary_rule_trsp_exo')
                 name, amount = rule.name, premium.amount - ceiling
             elif not premium.prime_type_id.is_system:
-                amount = round(amount * self.payable_days / 30)
+                amount = round(amount * max(self.payable_days - self.paid_leave_days, 0) / 30)
             if rule and rule in structure_rules:
                 vals_list.append({
                     'name': name,
@@ -348,7 +364,8 @@ class HrPayslip(models.Model):
         data = []
         for rec in self:
             for line in rec.line_ids.filtered(
-                    lambda l: l.salary_rule_id.appears_on_payslip != 'never' and 100 <= l.sequence < 300 and l.amount != 0):
+                    lambda l: l.salary_rule_id.appears_on_payslip != 'never' and 100 <= l.sequence < 300 and l.amount != 0
+                    and (l.total or not rec._is_gratification_slip())):
                 if line.code in ('HS15', 'HS50', 'HS75', 'HS100'):
                     quantity = line.quantity
                 elif line.code == 'PANC':
@@ -390,9 +407,10 @@ class HrPayslip(models.Model):
         hiring_date = self.employee_id.hiring_date or (self.version_id.date_start if self.version_id else None)
         if hiring_date and hiring_date > start:
             start = hiring_date
-        departure_date = self.employee_id.departure_date
-        if departure_date and departure_date < end:
-            end = departure_date
+        for leaving_date in (self.employee_id.departure_date, self._get_contract_end(),
+                             self.env.context.get('payslip_end_date')):
+            if leaving_date and leaving_date < end:
+                end = leaving_date
         if end < start:
             return 0
         # Le dernier jour d'un mois compte comme le 30 (février inclus).
@@ -400,19 +418,100 @@ class HrPayslip(models.Model):
         days = (end.month - start.month) * 30 + end_day - min(start.day, 30) + 1
         return max(0, min(days, 360))
 
+    def _get_contract_end(self):
+        """Fin du dernier contrat du salarié, ou False s'il a un contrat sans terme."""
+        self.ensure_one()
+        versions = self.employee_id.sudo().with_context(active_test=False).version_ids.filtered(
+            lambda v: v.company_id == self.company_id and v.contract_date_start)
+        if not versions or not all(versions.mapped('contract_date_end')):
+            return False
+        return max(versions.mapped('contract_date_end'))
+
+    def _is_gratification_slip(self):
+        """Vrai pour un bulletin séparé de gratification : il ne contient ni salaire, ni primes, ni CMU."""
+        self.ensure_one()
+        structure = self.env.ref('hr_payroll_custom.structure_gratification', raise_if_not_found=False)
+        return bool(structure and self.struct_id == structure)
+
     def is_gratification_payslip(self):
         """Vrai si la gratification doit être calculée automatiquement sur ce bulletin."""
         self.ensure_one()
+        if self._is_gratification_slip():
+            return True
+        if self.env.context.get('payslip_end_date'):
+            return False  # le solde de tout compte la calcule lui-même
         company = self.company_id or self.employee_id.company_id
-        return bool(company.gratification_auto and self.date_from
+        return bool(company.gratification_auto and company.gratification_payment == 'payslip' and self.date_from
                     and self.date_from.month == int(company.gratification_month or 12))
 
-    def compute_gratification_amount(self, base):
-        """Gratification = base x taux société x jours de présence / 360, arrondie au franc."""
+    def _get_reference_gross(self):
+        """Brut imposable d'un mois complet habituel : salaire de base, sursalaire, ancienneté et primes fixes
+        imposables. Les heures supplémentaires, primes ponctuelles et allocations de congés n'y sont pas."""
+        self.ensure_one()
+        version = self.version_id
+        premiums = version.fixed_premiums_ids.filtered(lambda p: p.is_taxable and p.prime_type_id.code != 'TRSP')
+        seniority = version.wage * self._get_seniority_rate() / 100
+        return version.wage + version.extra_pay + seniority + sum(premiums.mapped('amount'))
+
+    def _get_seniority_rate(self):
+        """Taux de la prime d'ancienneté, comme la règle PANC."""
+        self.ensure_one()
+        hiring_date = self.employee_id.hiring_date or self.version_id.date_start
+        if not hiring_date:
+            return 0
+        years = relativedelta.relativedelta(self.date_from, hiring_date).years
+        return min(years, 25) if years >= 2 else 0
+
+    def get_gratification_amount(self):
+        """Gratification restant à payer pour l'année, au prorata des jours de présence sur 360.
+
+        Le mois complet ne descend jamais sous 75 % du salaire minimum de la catégorie (convention collective
+        interprofessionnelle, art. 53). Ce qui figure déjà sur un autre bulletin de l'année est déduit.
+        """
         self.ensure_one()
         company = self.company_id or self.employee_id.company_id
-        rate = company.gratification_rate or 0.0
-        return round((base or 0.0) * rate / 100.0 * self.get_gratification_days() / 360.0)
+        minimum = self.version_id.salary_category_id.category_salary_amount
+        base = minimum if company.gratification_base == 'category' and minimum else self._get_reference_gross()
+        full = max(base * company.gratification_rate / 100, minimum * 0.75)
+        due = round(full * self.get_gratification_days() / 360)
+        return max(due - self._get_gratification_paid(), 0)
+
+    def _get_gratification_paid(self):
+        """Gratification déjà présente sur les autres bulletins de l'année."""
+        self.ensure_one()
+        slips = self.env['hr.payslip'].sudo().search([
+            ('employee_id', '=', self.employee_id.id), ('company_id', '=', self.company_id.id),
+            ('id', 'not in', self.ids), ('state', '!=', 'cancel'),
+            ('date_to', '>=', self.date_to.replace(month=1, day=1)),
+            ('date_to', '<=', self.date_to.replace(month=12, day=31))])
+        return sum(slips.line_ids.filtered(lambda line: line.code == 'GRATIF').mapped('total'))
+
+    # ------------------------------------------------------------------
+    # Bulletin de paie et bulletin de gratification du même mois : un seul barème, un seul plafond, une seule CMU
+    # ------------------------------------------------------------------
+    def _get_linked_slips(self):
+        """Pour un bulletin de gratification, le bulletin de paie du même mois, et inversement."""
+        self.ensure_one()
+        slips = self.env['hr.payslip'].sudo().search([
+            ('employee_id', '=', self.employee_id.id), ('company_id', '=', self.company_id.id),
+            ('id', 'not in', self.ids), ('state', '!=', 'cancel'),
+            ('date_from', '>=', self.date_from.replace(day=1)), ('date_from', '<=', self.date_to)])
+        separate = self._is_gratification_slip()
+        return slips.filtered(lambda slip: slip._is_gratification_slip() != separate)
+
+    def get_linked_total(self, code, field_name='total'):
+        """Montant d'une règle sur l'autre bulletin du mois."""
+        lines = self._get_linked_slips().line_ids.filtered(lambda line: line.code == code)
+        return sum(lines.mapped(field_name))
+
+    def get_month_base(self, code, gross, ceiling):
+        """Base plafonnée d'une cotisation : le plafond du mois, moins ce qui est déjà cotisé sur l'autre bulletin."""
+        return min(gross + self.get_linked_total('BRUT'), ceiling) - self.get_linked_total(code, 'amount')
+
+    def is_cmu_due(self, gross):
+        """La CMU se paie une fois par mois, sauf pour un mois entier sans salaire."""
+        self.ensure_one()
+        return not self._is_gratification_slip() and bool(self.payable_days or gross)
 
     def _get_ending_cdd(self):
         """Versions du CDD qui se termine sur ce bulletin, vide s'il n'y en a pas.
@@ -457,7 +556,7 @@ class HrPayslip(models.Model):
         """Vrai si l'indemnité de fin de CDD est à payer sur ce bulletin."""
         self.ensure_one()
         contract = self._get_ending_cdd()
-        return bool(contract) and not any(contract.mapped('cdd_indemnity_excluded'))
+        return bool(contract) and not self._is_gratification_slip() and not any(contract.mapped('cdd_indemnity_excluded'))
 
     def get_cdd_past_gross(self):
         """Bruts du CDD avant ce bulletin : bulletins validés dans Odoo et montant repris de l'ancien logiciel."""
@@ -473,7 +572,8 @@ class HrPayslip(models.Model):
             ('slip_id.date_to', '<', self.date_from),
             ('code', '=', 'BRUT'),
         ])
-        return sum(lines.mapped('total')) + max(contract.mapped('cdd_previous_gross'))
+        return (sum(lines.mapped('total')) + self.get_linked_total('BRUT')
+                + max(contract.mapped('cdd_previous_gross')))
 
     def get_gross(self):
         """
@@ -706,9 +806,11 @@ class HrPayslip(models.Model):
 
     def get_allocation(self, employee, date_from, date_to):
         acquired_leaves = self.env['hr.leave.allocation'].search([('employee_id', '=', employee.id),
+                                                                  ('work_entry_type_id.code', '=', 'CONG'),
+                                                                  ('state', '=', 'validate'),
                                                                   ('number_of_days', '>', 0),
-                                                                  ('create_date', '>=', date_from),
-                                                                  ('create_date', '<=', date_to)])
+                                                                  ('date_from', '>=', date_from),
+                                                                  ('date_from', '<=', date_to)])
         total_number_of_days_acquired = 0
         for acquired_leave in acquired_leaves:
             total_number_of_days_acquired += acquired_leave.number_of_days
@@ -717,6 +819,7 @@ class HrPayslip(models.Model):
     def get_leave(self, employee, date_from, date_to):
         leaves_taken = self.env['hr.leave'].search([('employee_id', '=', employee.id),
                                                     ('work_entry_type_id.code', '=', 'CONG'),
+                                                    ('state', '=', 'validate'),
                                                     ('request_date_from', '>=', date_from),
                                                     ('request_date_to', '<=', date_to)])
         total_number_of_days_taked = 0
@@ -813,78 +916,46 @@ class HrPayslip(models.Model):
     def cumulBYCode(self, employee_id, code, date_from, date_to):
         slip_obj = self.env['hr.payslip']
         payslips = slip_obj.search([('date_from', '>=', date_from), ('date_to', '<=', date_to),
-                                    ('employee_id', '=', employee_id)])
+                                    ('employee_id', '=', employee_id), ('state', 'in', ('validated', 'paid'))])
         total_amount = 0
         for slip in payslips:
             result = slip.get_amountbycode(code, slip.line_ids)
             total_amount += result
         return total_amount
 
-    def compute_leave_amount(self, id_employee, number_days_off):
+    def _get_leave_daily_rate(self):
+        """Salaire journalier des congés payés : moyenne des bruts des 12 mois qui précèdent le mois du bulletin
+        (convention collective, art. 71), sur des mois de 30 jours.
+
+        Les mois d'avant Odoo viennent des montants repris sur la fiche du salarié. Un salarié sans aucun mois
+        connu est payé sur son mois habituel.
         """
-        Function calculating the amount of paid leaves according to the "last 12 months" method
-        :param id_employee: id of employee
-        :param number_days_off: number of validated days of leave
-        :return: amount
-        """
-        # 1- determiner la periode de reference
-        employee_rc = self.env['hr.employee'].search([('id', '=', id_employee)], limit=1)
-        system_implementation_date = employee_rc.company_id.system_implementation_date
-        last_leave_payment_date = employee_rc.annual_leave_payment_date
-        hiring_date = employee_rc.hiring_date
-        gross_previous_leave = 0
-        date_begin = False
-        if not system_implementation_date:
-            raise ValidationError(
-                _("La date de mise en service de l'application doit être définie dans les paramètres de "
-                  "la société"))
-        if last_leave_payment_date:
-            if last_leave_payment_date <= system_implementation_date:
-                date_begin = last_leave_payment_date
-                gross_previous_leave = employee_rc.leave_balance
-            else:
-                date_begin = last_leave_payment_date
-
-        elif hiring_date and hiring_date <= system_implementation_date:
-            date_begin = hiring_date
-            gross_previous_leave = employee_rc.leave_balance
-        elif hiring_date and hiring_date > system_implementation_date:
-            date_begin = hiring_date
-        else:
-            pass
-
-        today = self.date_to
-        if date_begin:
-            reference_months = relativedelta.relativedelta(today, date_begin) if today > date_begin \
-                else relativedelta.relativedelta(date_begin, today)
-        else:
-            raise ValidationError(
-                _("Une erreur a été rencontrée. Merci de vérifier que la date de payement du dernier congé ou"
-                  " la date d'embauche a été définie"))
-
-        # 2- rechercher les règles faisant partie du calcul de l'allocation congés-payés
-        payslip = self.env['hr.payslip']
+        self.ensure_one()
+        employee = self.employee_id
+        month_start = self.date_from.replace(day=1)
+        window_start = month_start - relativedelta.relativedelta(years=1)
+        slips = self.env['hr.payslip'].sudo().search([
+            ('employee_id', '=', employee.id), ('company_id', '=', self.company_id.id),
+            ('state', 'in', ('validated', 'paid')),
+            ('date_from', '>=', window_start), ('date_to', '<', month_start)])
         rules = self.env['hr.salary.rule'].search([('use_to_compute_leave', '=', True)])
-        # 3- recuperer pour chaque bulletin les éléments faisant partie du calcul (salaire de base, sursalaire...)
-        # et faire le cumul
-        cumulative_wages = 0
-        if rules:
-            for rule in rules:
-                cumulative_wages += payslip.cumulBYCode(id_employee, rule.code, system_implementation_date,
-                                                        self.date_from)
-        else:
-            raise ValidationError(_("Aucune regle n'a été definie pour le calcul de l'allocation congés payés"))
+        codes = set(rules.mapped('code')) or {'BRUT'}
+        gross = sum(slips.line_ids.filtered(lambda line: line.code in codes).mapped('total'))
+        days = sum(slips.mapped('payable_days'))
 
-        # 4- Ajouter brut congé antérieur et calculer le salaire moyen
-        cumulative_wages += gross_previous_leave
-        ref_months = ceil(reference_months.months + reference_months.years * 12 + reference_months.days / 30)
-        average_wage = cumulative_wages / (ref_months if ref_months > 0 else 1)
-        # 5- Calculer le salaire journalier
-        daily_salary = average_wage / (self.days_since_last_leave / ref_months if ref_months > 0 else 1)
-        # 6- Calculer le montant de l'allocation en fonction du nombre de jour de congé pris
-        leave_allowance = ceil(daily_salary) * number_days_off
-        # 7- retourner la valeur calculée
-        return leave_allowance
+        def days_360(start, end):
+            delta = relativedelta.relativedelta(end, start)
+            return max(delta.years * 360 + delta.months * 30 + min(delta.days, 30), 0)
+
+        system_date = self.company_id.system_implementation_date
+        if employee.leave_balance and system_date and window_start < system_date:
+            since = employee.annual_leave_payment_date or employee.hiring_date
+            known_days = employee.days_worked_since_last_leave or (days_360(since, system_date) if since else 0)
+            if known_days > 0:
+                previous_days = min(known_days, days_360(window_start, system_date))
+                gross += employee.leave_balance / known_days * previous_days
+                days += previous_days
+        return gross / days if days else self._get_reference_gross() / 30
 
     def getTauxByCode(self, rubrique):
         lines = self.line_ids
@@ -894,70 +965,106 @@ class HrPayslip(models.Model):
                 return taux
         return False
 
-    def calculate_leave_allowances(self):
-        for rec in self:
-            # 0- rechercher le congé validé de l'employé et pas pris en compte dans la paye
-            validated_leave = self.env['hr.leave'].search([('employee_id', '=', rec.employee_id.id),
-                                                           ('work_entry_type_id.code', '=', 'CONG'),
-                                                           ('state', '=', 'validate'), ('payslip_status', '=', False),
-                                                           ('to_pay', '=', True)], limit=1)
-            rec.get_cumul_holiday()
-            if validated_leave:
-                # 1- rechercher à partir du code congé, l'enregistrement congé annuel ou congé payé dans autres entrées
-                other_entries = self.env['hr.payslip.input'].search([('code', 'in', ('CONG', 'CNGP')),
-                                                                     ('payslip_id', '=', rec.id)])
-                # 2- Si trouvé, mettre à jour le montant. Si non, créer la ligne avec comme montant, celle que nous avons calculée
+    def _get_paid_leaves(self):
+        """Congés payés approuvés et cochés « À payer » qui touchent la période du bulletin."""
+        self.ensure_one()
+        if self._is_gratification_slip():
+            return self.env['hr.leave']
+        return self.env['hr.leave'].sudo().search([
+            ('employee_id', '=', self.employee_id.id), ('employee_company_id', '=', self.company_id.id),
+            ('work_entry_type_id.code', '=', 'CONG'), ('state', '=', 'validate'), ('to_pay', '=', True),
+            ('request_date_from', '<=', self.date_to), ('request_date_to', '>=', self.date_from)])
 
-                if len(other_entries) > 1:
-                    for element in other_entries:
-                        element.unlink()
-                    other_entries = self.env['hr.payslip.input'].search([('code', 'in', ('CONG', 'CNGP')),
-                                                                         ('payslip_id', '=', rec.id)])
-                if len(other_entries) == 1:
-                    other_entries.amount = rec.compute_leave_amount(rec.employee_id.id,
-                                                                    validated_leave.number_of_days)
-                    other_entries.number_days_off = validated_leave.number_of_days
+    def _get_paid_leave_days(self):
+        """Jours de congés payés de la période, sur 30, dans la limite des jours payés."""
+        self.ensure_one()
+        covered = self._get_contract_dates()
+        leaves = self._get_paid_leaves()
+        absent = sum(any(leave.request_date_from <= day <= leave.request_date_to for leave in leaves)
+                     for day in covered)
+        return min(self._get_absence_base(absent, covered), self.payable_days) if absent else 0.0
 
-                if not other_entries:
-                    salary_rule = self.env.ref('hr_payroll_custom.salary_rule_cong')
-                    vals = {
-                        'payslip_id': rec.id,
-                        'name': salary_rule.name,
-                        'salary_rule_id': salary_rule.id,
-                        'number_days_off': validated_leave.number_of_days,
-                        'amount': rec.compute_leave_amount(rec.employee_id.id, validated_leave.number_of_days)
-                    }
-                    self.env['hr.payslip.input'].create(vals)
-                validated_leave.write({'payslip_status': True})
+    def _get_leave_days_to_pay(self, leave):
+        """Jours calendaires d'un congé à payer sur ce bulletin. Tout le congé est payé au départ ; les jours d'un
+        mois déjà payé en salaire ne le sont pas une seconde fois."""
+        self.ensure_one()
+        start, end = max(leave.request_date_from, self.date_from), leave.request_date_to
+        payer = leave.allowance_payslip_id
+        if payer and payer != self:
+            if payer.date_from <= self.date_from:
+                return 0
+            if payer.state != 'draft':
+                end = min(end, payer.date_from - relativedelta.relativedelta(days=1))
+        elif leave.payslip_status and not payer:
+            return 0  # payé hors d'Odoo
+        return max((end - start).days + 1, 0)
 
-                # 3- Rechercher dans les jours travaillés, le work100 et faire les corrections necessaires
-                works_days = self.env['hr.payslip.worked_days'].search([('code', '=', ATTENDANCE_CODE),
-                                                                        ('payslip_id', '=', rec.id)], limit=1)
-                # validated_leave.request_date_from
-                if rec.date_from <= validated_leave.request_date_from and validated_leave.request_date_to <= rec.date_to:
-                    works_days.number_of_days = max(
-                        works_days.number_of_days - (validated_leave.number_of_days + 1), 0)
-                    works_days.number_of_hours = max((works_days.number_of_days * 173.33) / 30, 0)
-                elif validated_leave.request_date_from < rec.date_to < validated_leave.request_date_to:
-                    # En Odoo 19, ces champs sont des Date — pas besoin de from_string()
-                    d1 = validated_leave.request_date_from
-                    d2 = rec.date_to
-                    delta_days = relativedelta.relativedelta(d2, d1)
-                    works_days.number_of_days = max(works_days.number_of_days - (delta_days.days + 1), 0)
-                    works_days.number_of_hours = max((works_days.number_of_days * 173.33) / 30, 0)
-                else:
-                    pass
+    def _apply_paid_leaves(self):
+        """Met à jour l'allocation de congés et retire les jours de congé des jours travaillés.
 
-                # 4 recuperer le nombre de jour de congé et recalculer le bulletin
-                rec.get_number_days_off()
-                rec.compute_sheet()
-                rec.get_cumul_holiday()
+        Une allocation saisie à la main sur le bulletin est gardée.
+        """
+        for slip in self:
+            leave_days = slip._get_paid_leave_days()
+            if leave_days != slip.paid_leave_days:
+                attendance = slip.worked_days_line_ids.filtered(lambda line: line.code == ATTENDANCE_CODE)[:1]
+                if attendance:
+                    days = max(attendance.number_of_days + slip.paid_leave_days - leave_days, 0)
+                    attendance.number_of_days = days
+                    attendance.number_of_hours = round(173.33 * days / 30, 2)
+                slip.paid_leave_days = leave_days
+            rule = self.env.ref('hr_payroll_custom.salary_rule_cong')
+            inputs = slip.input_line_ids.filtered(lambda line: line.code in ('CONG', 'CNGP'))
+            automatic = inputs.filtered('is_leave_allowance')
+            days_by_leave = {leave: slip._get_leave_days_to_pay(leave) for leave in slip._get_paid_leaves()}
+            days = sum(days_by_leave.values())
+            for leave, to_pay in days_by_leave.items():
+                payer = leave.allowance_payslip_id
+                if to_pay and payer != slip and (not payer or payer.state == 'draft'):
+                    leave.allowance_payslip_id = slip
+            if inputs - automatic or not days:
+                automatic.unlink()
+                continue
+            vals = {'amount': round(slip._get_leave_daily_rate() * days), 'number_days_off': days}
+            if automatic:
+                automatic[1:].unlink()
+                automatic[0].write(vals)
             else:
-                pass
+                self.env['hr.payslip.input'].create({
+                    'payslip_id': slip.id, 'name': rule.name, 'salary_rule_id': rule.id,
+                    'is_leave_allowance': True, **vals})
+
+    def compute_sheet(self):
+        self.filtered(lambda slip: slip.state == 'draft')._apply_paid_leaves()
+        return super().compute_sheet()
+
+    def write(self, vals):
+        res = super().write(vals)
+        if 'state' in vals:
+            self._sync_paid_leaves()
+        return res
+
+    def _sync_paid_leaves(self):
+        """Le congé est marqué « payé » quand son bulletin est validé, et redevient à payer s'il est annulé."""
+        leaves = self.env['hr.leave'].sudo().search([('allowance_payslip_id', 'in', self.ids)])
+        for leave in leaves:
+            slip = leave.allowance_payslip_id
+            done = slip.state in ('validated', 'paid')
+            if leave.payslip_status != done:
+                leave.payslip_status = done
+            if done and (slip.employee_id.annual_leave_payment_date or date.min) < slip.date_to:
+                slip.employee_id.sudo().annual_leave_payment_date = slip.date_to
+            if slip.state == 'cancel':
+                leave.allowance_payslip_id = False
+
+    def calculate_leave_allowances(self):
+        """Bouton « Calculer l'allocation congé » : le calcul du bulletin s'en charge."""
+        self.compute_sheet()
 
     @api.depends('input_line_ids')
     def get_number_days_off(self):
         for rec in self:
+            rec.number_days_off = 0
             for line in rec.input_line_ids:
                 if line.code in {'CONG', 'CNGP'}:
                     rec.number_days_off = line.number_days_off
@@ -968,6 +1075,10 @@ class HrPayslip(models.Model):
         """Le mois est payé sur 30 jours et 173,33 heures, au prorata des jours payés."""
         lines = super()._get_worked_day_lines(*args, **kwargs)
         self._compute_payable_days()
+        if self._is_gratification_slip():
+            return []
+        self.paid_leave_days = self._get_paid_leave_days()
+        worked_days = max(self.payable_days - self.paid_leave_days, 0)
         attendance_types = self.env['hr.work.entry.type'].search([('code', '=', ATTENDANCE_CODE)])
         attendance_lines = [line for line in lines if line['work_entry_type_id'] in attendance_types.ids]
         if not attendance_lines and self.payable_days:
@@ -981,8 +1092,8 @@ class HrPayslip(models.Model):
             lines = lines + attendance_lines
         for index, line in enumerate(attendance_lines):
             # plusieurs lignes si le dossier change en cours de mois : le forfait ne compte qu'une fois
-            line['number_of_days'] = 0.0 if index else self.payable_days
-            line['number_of_hours'] = 0.0 if index else round(173.33 * self.payable_days / 30, 2)
+            line['number_of_days'] = 0.0 if index else worked_days
+            line['number_of_hours'] = 0.0 if index else round(173.33 * worked_days / 30, 2)
         return lines
 
 
@@ -991,3 +1102,4 @@ class HrPayrollInput(models.Model):
 
     number_days_off = fields.Integer('Nombre de jour de congé', default=0)
     is_fixed_premium = fields.Boolean('Issue des primes fixes', readonly=True, copy=False)
+    is_leave_allowance = fields.Boolean("Calculée d'après les congés", readonly=True, copy=False)

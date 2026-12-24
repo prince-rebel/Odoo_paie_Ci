@@ -37,9 +37,12 @@
                             <field name="cmu_amount"/>
                         </group>
                         <group string="Gratification de fin d'année">
-                            <field name="gratification_auto"/>
+                            <field name="gratification_payment"/>
+                            <field name="gratification_base"/>
                             <field name="gratification_rate"/>
-                            <field name="gratification_month" invisible="not gratification_auto"/>
+                            <field name="gratification_auto" invisible="gratification_payment == 'separate'"/>
+                            <field name="gratification_month"
+                                   invisible="not gratification_auto or gratification_payment == 'separate'"/>
                         </group>
                     </page>
                 </notebook>

@@ -15,6 +15,14 @@
         <field name="rule_ids" eval="[]"/>
     </record>
 
+    <!-- Bulletin séparé de gratification : mêmes règles que la paie, sans salaire ni primes (voir le bulletin) -->
+    <record id="structure_gratification" model="hr.payroll.structure">
+        <field name="name">Gratification de fin d'année</field>
+        <field name="country_id" ref="base.ci"/>
+        <field name="type_id" ref="structure_type_ci"/>
+        <field name="rule_ids" eval="[]"/>
+    </record>
+
     <record id="structure_type_ci" model="hr.payroll.structure.type">
         <field name="default_struct_id" ref="structure_cdi_cdd"/>
         <field name="default_work_entry_type_id" ref="hr_work_entry.generic_work_entry_type_attendance"/>

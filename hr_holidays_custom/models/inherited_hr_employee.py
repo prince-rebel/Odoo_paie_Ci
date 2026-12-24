@@ -1,7 +1,6 @@
 from odoo import fields, models, api
 from dateutil import relativedelta
 from datetime import datetime, date
-from math import ceil
 import logging
 
 _logger = logging.getLogger(__name__)
@@ -26,6 +25,24 @@ class HrEmployee(models.Model):
     planning_save_ids = fields.One2many('hr_holidays_custom.save_planning_holiday', 'employee_id', 'Historique Prévisions congés')
     save_stock_holiday_ids = fields.One2many('hr_holidays_custom.save_stock_holiday', 'employee_id', 'Historique Stock congé')
 
+    def _get_extra_leave_days(self, day):
+        """Jours ouvrables ajoutés chaque année : ancienneté et enfants à charge de la mère (Code du travail,
+        art. 25.2 ; convention collective interprofessionnelle, art. 69)."""
+        self.ensure_one()
+        years = relativedelta.relativedelta(day, self.hiring_date).years if self.hiring_date else 0
+        days = next((extra for minimum, extra in ((30, 8), (25, 7), (20, 5), (15, 3), (10, 2), (5, 1))
+                     if years >= minimum), 0)
+        if self.version_id.sex == 'female':
+            children = self.social_children
+            days += 2 * (children if self.age < 21 else max(children - 3, 0))
+        return days
+
+    def _get_calendar_leave_days(self, days):
+        """Jours calendaires d'un droit à congé. Les droits des salariés locaux sont en jours ouvrables : 6 jours
+        ouvrables font 7 jours calendaires. Ceux des expatriés sont déjà calendaires."""
+        self.ensure_one()
+        return round(days if self.nature_employe == 'expat' else days * 7 / 6, 2)
+
     def compute_estimated_date_of_leave(self, date_start=False):
         """
         Fonction qui determine les dates prévisionnelles de congés annuels
@@ -34,28 +51,8 @@ class HrEmployee(models.Model):
         """
 
         if date_start:
-            nbr_days = 0
-            anc = self.seniority_employee
-            if 5 <= anc < 10:
-                nbr_days += 1
-            elif 10 <= anc < 15:
-                nbr_days += 2
-            elif 15 <= anc < 20:
-                nbr_days += 3
-            elif 20 <= anc < 25:
-                nbr_days += 5
-            elif 25 <= anc < 30:
-                nbr_days += 7
-            elif anc >= 30:
-                nbr_days += 8
-            if self.version_id.sex == 'female':
-                if self.age < 21:
-                    nbr_days += 2 * self.social_children
-                else:
-                    if self.social_children >= 4:
-                        nbr_days += 2 * (self.social_children - 3)
-            facteur = self.company_id.number_holidays_locaux if self.nature_employe == 'local' \
-                else self.company_id.number_holidays_expat
+            facteur = self.company_id.number_holidays_expat if self.nature_employe == 'expat' \
+                else self.company_id.number_holidays_locaux
 
             vals = {
                 'estimed_date_leave': fields.Date.from_string(date_start) + relativedelta.relativedelta(years=+1, days=+1),
@@ -72,12 +69,11 @@ class HrEmployee(models.Model):
                                              relativedelta.relativedelta(days=+1)
             # check if the departure date of leave is holiday
             vals['estimed_date_leave'] = self.get_holiday_of_year(vals['estimed_date_leave'])
-            base = facteur * 12 + nbr_days
-            nbr_days = round(base + base / 6)
+            extra = self._get_extra_leave_days(vals['estimed_date_leave'])
+            nbr_days = round(self._get_calendar_leave_days(facteur * 12 + extra))
             vals['number_days_estimed_holidays'] = nbr_days
-            number_calendar_days = ceil(vals['number_days_estimed_holidays'] * 1.25)
             vals['estimated_date_return_leave'] = vals['estimed_date_leave'] + relativedelta.relativedelta(
-                days=+number_calendar_days)
+                days=+nbr_days)
             # Check if the return date of leave falls on a Saturday or a Sunday
             if vals['estimated_date_return_leave'].weekday() == 5:
                 vals['estimated_date_return_leave'] = vals['estimated_date_return_leave'] + \
@@ -189,16 +185,26 @@ class HrEmployee(models.Model):
                         month=this_date.month,
                         year=this_date.year)
                     if temp_date == this_date:
-                        vals = {
-                            'name': "Allocation mensuelle de congé",
+                        rate = (emp.company_id.number_holidays_expat if emp.nature_employe == 'expat'
+                                else emp.company_id.number_holidays_locaux)
+                        name = "Allocation mensuelle de congé"
+                        if this_date.month == emp.hiring_date.month and this_date.year > emp.hiring_date.year:
+                            extra = emp._get_extra_leave_days(this_date)
+                            if extra:
+                                rate += extra
+                                name = "Allocation mensuelle de congé, avec ancienneté et enfants à charge"
+                        if this_date <= emp.hiring_date or self.env['hr.leave.allocation'].search_count([
+                                ('employee_id', '=', emp.id), ('work_entry_type_id', '=', type.id),
+                                ('name', '=like', "Allocation mensuelle de congé%"), ('date_from', '=', this_date)]):
+                            continue
+                        # le type CONG se décompte en jours calendaires
+                        holidays = self.env['hr.leave.allocation'].create({
+                            'name': name,
                             'employee_id': emp.id,
-                            'work_entry_type_id': type.id
-                        }
-                        if emp.nature_employe == 'local':
-                            vals['number_of_days'] = emp.company_id.number_holidays_locaux
-                        else:
-                            vals['number_of_days'] = emp.company_id.number_holidays_expat
-                        holidays = self.env['hr.leave.allocation'].create(vals)
+                            'work_entry_type_id': type.id,
+                            'date_from': this_date,
+                            'number_of_days': emp._get_calendar_leave_days(rate),
+                        })
                         if holidays:
                             holidays.action_approve()
         return True

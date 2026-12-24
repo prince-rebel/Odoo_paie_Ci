@@ -70,7 +70,7 @@ class FdfpMonthly(models.Model):
                             }
                             amount += vals['monthly_amount']
                             lines.append(vals)
-                        self.env.cr.execute("SELECT count(*) as salaries_number FROM hr_payslip_line WHERE salary_rule_id "
+                        self.env.cr.execute("SELECT count(DISTINCT employee_id) as salaries_number FROM hr_payslip_line WHERE salary_rule_id "
                                             "= %s AND slip_id=ANY(%s)", (fdfp.rule_id.id, all_slips.ids,))
                         results = self.env.cr.dictfetchone()
                         salaries_number = results['salaries_number']

@@ -9,6 +9,8 @@
                 <field name="to_pay" groups="hr_payroll.group_hr_payroll_user"/>
                 <field name="payslip_status" readonly="1" invisible="not to_pay"
                        groups="hr_payroll.group_hr_payroll_user"/>
+                <field name="allowance_payslip_id" invisible="not allowance_payslip_id"
+                       groups="hr_payroll.group_hr_payroll_user"/>
             </field>
         </field>
     </record>

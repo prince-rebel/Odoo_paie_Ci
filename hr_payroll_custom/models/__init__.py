@@ -18,3 +18,4 @@ from . import statement_disa
 from . import balance_any_account
 from . import prime_type
 from . import contribution_summary
+from . import inherited_payroll_structure
