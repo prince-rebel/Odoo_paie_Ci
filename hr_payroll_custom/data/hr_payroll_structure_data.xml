@@ -9,6 +9,8 @@
 
     <record id="structure_cdi_cdd" model="hr.payroll.structure">
         <field name="name">CDI/CDD</field>
+        <!-- en tête de liste : un nouveau lot de paie propose la première structure -->
+        <field name="sequence">1</field>
         <field name="country_id" ref="base.ci"/>
         <field name="type_id" ref="structure_type_ci"/>
         <!-- sans cette ligne, Odoo ajoute ses règles génériques à la structure -->
@@ -18,6 +20,7 @@
     <!-- Bulletin séparé de gratification : mêmes règles que la paie, sans salaire ni primes (voir le bulletin) -->
     <record id="structure_gratification" model="hr.payroll.structure">
         <field name="name">Gratification de fin d'année</field>
+        <field name="sequence">20</field>
         <field name="country_id" ref="base.ci"/>
         <field name="type_id" ref="structure_type_ci"/>
         <field name="rule_ids" eval="[]"/>
