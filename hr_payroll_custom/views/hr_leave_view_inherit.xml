@@ -6,11 +6,21 @@
         <field name="inherit_id" ref="hr_holidays.hr_leave_view_form"/>
         <field name="arch" type="xml">
             <field name="work_entry_type_id" position="after">
-                <field name="to_pay" groups="hr_payroll.group_hr_payroll_user"/>
-                <field name="payslip_status" readonly="1" invisible="not to_pay"
-                       groups="hr_payroll.group_hr_payroll_user"/>
-                <field name="allowance_payslip_id" invisible="not allowance_payslip_id"
-                       groups="hr_payroll.group_hr_payroll_user"/>
+                <!-- Odoo place ce champ dans un bloc sans libellés : les cases ont besoin des leurs -->
+                <div name="ci_to_pay" class="d-flex gap-2" groups="hr_payroll.group_hr_payroll_user">
+                    <field name="to_pay"/>
+                    <label for="to_pay" string="À payer sur le bulletin du mois"/>
+                </div>
+                <div name="ci_payslip_status" class="d-flex gap-2" invisible="not to_pay"
+                     groups="hr_payroll.group_hr_payroll_user">
+                    <field name="payslip_status" readonly="1"/>
+                    <label for="payslip_status" string="Déjà pris en compte dans une paie"/>
+                </div>
+                <div name="ci_allowance_payslip" class="d-flex gap-2" invisible="not allowance_payslip_id"
+                     groups="hr_payroll.group_hr_payroll_user">
+                    <label for="allowance_payslip_id" string="Payé sur" class="text-nowrap"/>
+                    <field name="allowance_payslip_id"/>
+                </div>
             </field>
         </field>
     </record>

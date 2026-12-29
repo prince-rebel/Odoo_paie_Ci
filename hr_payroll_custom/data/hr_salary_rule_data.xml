@@ -2,10 +2,11 @@
 <odoo>
     <data noupdate="1">
 
-        <!-- [1] BASIC - Basic Salary -->
+        <!-- [1] BASIC - Montant des jours travaillés, pour information -->
         <record id="salary_rule_basic" model="hr.salary.rule">
-            <field name="name">Basic Salary</field>
+            <field name="name">Montant des jours travaillés (information)</field>
             <field name="code">BASIC</field>
+            <field name="appears_on_payslip">never</field>
             <field name="sequence">1</field>
             <field name="struct_ids" eval="[(6, 0, [ref('structure_cdi_cdd')])]"/>
             <field name="country_id" ref="base.ci"/>
@@ -534,20 +535,6 @@ result_rate = 10.4 if employee.nature_employe == 'expat' else 1.2
             <field name="amount_python_compute"><![CDATA[
 result =round(categories['COT_SAL']) + round(categories['IMP_SAL'] )
             ]]></field>
-        </record>
-
-        <!-- [411] TEST - TEST -->
-        <record id="salary_rule_test" model="hr.salary.rule">
-            <field name="name">TEST</field>
-            <field name="code">TEST</field>
-            <field name="sequence">411</field>
-            <field name="struct_ids" eval="[(6, 0, [ref('structure_cdi_cdd')])]"/>
-            <field name="country_id" ref="base.ci"/>
-            <field name="category_ids" eval="[(6, 0, [ref('hr_payroll.COMP')])]"/>
-            <field name="condition_select">none</field>
-            <field name="quantity">1.0</field>
-            <field name="amount_select">fix</field>
-            <field name="amount_fix">0.0</field>
         </record>
 
         <!-- [412] TCS_A_CNPS - Total Charges Salariales Annuelles CNPS -->
