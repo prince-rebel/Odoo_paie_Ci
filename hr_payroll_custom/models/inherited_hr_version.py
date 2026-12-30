@@ -13,6 +13,15 @@ class HrVersion(models.Model):
     convention_id = fields.Many2one("hr_custom.convention", "Convention")
     activity_area_id = fields.Many2one("hr_custom.activity_area", "Secteur", help="Secteur d'activité")
     fixed_premiums_ids = fields.One2many("hr_payroll_custom.fixed_premiums", 'version_id', "Primes Fixes", copy=True)
+    gratification_base = fields.Selection(
+        [('gross', "Brut imposable mensuel du salarié"), ('category', "Salaire minimum de la catégorie")],
+        string="Base de la gratification", help="À remplir si ce salarié suit une autre règle que sa société.")
+    gratification_rate = fields.Float(
+        "Taux de la gratification (%)", help="À remplir si ce salarié suit un autre taux que sa société. 0 : celui de la société.")
+    hs15_hours = fields.Float("Heures à 15 %", help="Heures supplémentaires payées chaque mois, reprises sur le bulletin.")
+    hs50_hours = fields.Float("Heures à 50 %", help="Heures supplémentaires payées chaque mois, reprises sur le bulletin.")
+    hs75_hours = fields.Float("Heures à 75 %", help="Heures supplémentaires payées chaque mois, reprises sur le bulletin.")
+    hs100_hours = fields.Float("Heures à 100 %", help="Heures supplémentaires payées chaque mois, reprises sur le bulletin.")
     cdd_indemnity_excluded = fields.Boolean(
         "Indemnité de fin de CDD non due", copy=False,
         help="À cocher si le salarié refuse un CDI équivalent, rompt lui-même le contrat avant son terme, ou en cas "

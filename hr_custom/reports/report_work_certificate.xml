@@ -5,6 +5,7 @@
         <template id="report_work_certificate">
             <t t-call="web.html_container">
                     <t t-foreach="docs" t-as="o">
+                        <t t-set="signatory" t-value="o.company_id._get_hr_signatory(o)"/>
                         <t t-call="hr_custom.hr_layout">
                             <div class="page" style="padding:120px 0px 100px 0px;">
                                 <table style="border-collapse:collapse;bordercolor=#111111; align:center;">
@@ -23,21 +24,8 @@
                                 <p style="text-align:justify;">
                                     <p style="font-size: 19px;text-justify: inter-word;font-family:DejaVu Serif;">Je
                                         soussigné
-                                        <t t-if="o.id != o.company_id.hr_director_id.id">
-                                            <span t-field="o.company_id.hr_director_id.first_name"
-                                                  style="font-family:DejaVu Serif;"/>
-                                            <span t-field="o.company_id.hr_director_id.name"
-                                                  style="font-family:DejaVu Serif;"/>
-                                            , Directeur des
-                                            Ressources Humaines
-                                        </t>
-                                        <t t-if="o.id == o.company_id.hr_director_id.id">
-                                            <span t-field="o.company_id.hr_general_manager_id.first_name"
-                                                  style="font-family:DejaVu Serif;"/>
-                                            <span t-field="o.company_id.hr_general_manager_id.name"
-                                                  style="font-family:DejaVu Serif;"/>
-                                            , Directeur Général
-                                        </t>
+                                        <span t-out="signatory['name']" style="font-family:DejaVu Serif;"/>,
+                                        <t t-out="signatory['title'].removeprefix('Le ').removeprefix('La ')"/>
                                         de
                                         <strong>
                                             <em>
@@ -131,12 +119,7 @@
                                     </div>
                                     <div style="margin-bottom: 80px;border-top:1px solid black;padding-top:10px;font-size:18px;font-family:DejaVu Serif;">
                                         <h6 style="text-justify: auto;font-size:17px;font-family:DejaVu Serif;">
-                                            <t t-if="o.id != o.company_id.hr_director_id.id">
-                                                <strong>Le Directeur des Ressources Humaines</strong>
-                                            </t>
-                                            <t t-if="o.id == o.company_id.hr_director_id.id">
-                                                <strong>Le Directeur Général</strong>
-                                            </t>
+                                            <strong t-out="signatory['title']"/>
                                         </h6>
                                     </div>
                                     <br/>
@@ -145,18 +128,7 @@
                                     <p style="text-justify: auto;font-family:DejaVu Serif;">
                                         <strong>
                                             <span style="padding-bottom:3px;border-bottom:1px solid black;font-size:19px;font-family:DejaVu Serif;">
-                                                <t t-if="o.id != o.company_id.hr_director_id.id">
-                                                    <span t-field="o.company_id.hr_director_id.first_name"
-                                                          style="font-family:DejaVu Serif;"/>
-                                                    <span t-field="o.company_id.hr_director_id.name"
-                                                          style="font-family:DejaVu Serif;"/>
-                                                </t>
-                                                <t t-if="o.id == o.company_id.hr_director_id.id">
-                                                    <span t-field="o.company_id.hr_general_manager_id.first_name"
-                                                          style="font-family:DejaVu Serif;"/>
-                                                    <span t-field="o.company_id.hr_general_manager_id.name"
-                                                          style="font-family:DejaVu Serif;"/>
-                                                </t>
+                                                <span t-out="signatory['name']" style="font-family:DejaVu Serif;"/>
                                             </span>
                                         </strong>
                                     </p>

@@ -383,7 +383,7 @@ class PayrollBalanceAnyAccount(models.Model):
                         res_recap.append(vals_recap)
 
                     if rec.holiday_bonuses:
-                        gratification_rate = (rec.company_id.gratification_rate or 0.0) / 100.0
+                        gratification_rate = payslip_id._get_gratification_terms()[1] / 100.0
                         quotient_days_bonus = calendar_days_off / 360
                         vals_recap = {
                             'balance_any_account_id': rec.id,

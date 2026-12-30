@@ -9,6 +9,11 @@ class ResCompany(models.Model):
                                             help="Directeur général de l'entreprise")
     hr_director_id = fields.Many2one('hr.employee', 'Directeur des Ressources Humaines',
                                      help="Directeur des ressources humaines de l'entreprise")
+    hr_signatory_name = fields.Char(
+        'Signataire des documents RH',
+        help="Nom imprimé sur les courriers et attestations, par exemple un gérant qui n'est pas salarié. "
+             "Vide : le directeur des ressources humaines, puis le directeur général.")
+    hr_signatory_title = fields.Char('Qualité du signataire', help="Par exemple : Le Gérant, La Gérante.")
     hr_manager_id = fields.Many2one("hr.employee", "Responsale personnel",
                                     help="Responsable des ressources humaines")
     hr_assistant_id = fields.Many2one("hr.employee", "Assistant(e) Responsable personnel",
@@ -37,9 +42,15 @@ class ResCompany(models.Model):
         return res
 
     def _get_hr_signatory(self, employee):
-        """Titre et nom du signataire des courriers RH : le DRH, sauf pour son propre dossier."""
+        """Titre et nom du signataire des courriers RH, qui ne signe jamais son propre dossier."""
         self.ensure_one()
         company = self.sudo()
+
+        def words(*names):
+            return sorted(' '.join(filter(None, names)).upper().split())
+
+        if company.hr_signatory_name and words(company.hr_signatory_name) != words(employee.name, employee.first_name):
+            return {'title': company.hr_signatory_title or _("La Direction"), 'name': company.hr_signatory_name}
         for signatory, title in ((company.hr_director_id, _("Le Directeur des Ressources Humaines")),
                                  (company.hr_general_manager_id, _("Le Directeur Général"))):
             if signatory and signatory != employee:

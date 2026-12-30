@@ -18,6 +18,10 @@
                 <field name="base_daily"/>
                 <field name="gross_taxable"/>
                 <field name="total_gross"/>
+                <field name="hs15_hours" string="Heures suppl. à 15 %" readonly="state != 'draft'"/>
+                <field name="hs50_hours" string="Heures suppl. à 50 %" readonly="state != 'draft'"/>
+                <field name="hs75_hours" string="Heures suppl. à 75 %" readonly="state != 'draft'"/>
+                <field name="hs100_hours" string="Heures suppl. à 100 %" readonly="state != 'draft'"/>
                 <field name="number_days_off" invisible="not number_days_off"/>
                 <field name="paid_leave_days" invisible="not paid_leave_days"/>
             </field>
