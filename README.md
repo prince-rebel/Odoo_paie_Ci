@@ -61,7 +61,7 @@ odoo-bin -d <database> -i hr_custom,hr_holidays_custom,hr_payroll_custom,payroll
 
 - Les entrées de bulletin (« autres entrées ») sont des règles salariales. Un type de prime crée sa règle automatiquement.
 - Le type de congé « Congés payés » (code `CONG`) est créé par `hr_holidays_custom`.
-- Les heures supplémentaires demandent des types de prestation de codes `HS15`, `HS50`, `HS75` et `HS100`, à créer dans Odoo.
+- Les heures supplémentaires demandent des types de prestation de codes `HS15`, `HS50`, `HS75` et `HS100`, à créer dans Odoo. Les heures payées chaque mois se saisissent sur le dossier de l'employé, onglet Paie ; elles se corrigent ensuite sur chaque bulletin, avant « Calculer ».
 - Allocation de congés : cocher « À payer » sur le congé approuvé ; elle s'ajoute au calcul du bulletin du mois de départ. Montant : moyenne des bruts des 12 mois précédents (bulletins validés, plus les montants repris sur la fiche du salarié) ÷ 30 × jours calendaires. Les jours de congé sont retirés des jours travaillés, y compris le mois suivant. Pour changer la base, cocher « utilisée pour le calcul des congés » sur d'autres règles que le brut.
 - Compteur de congés : 2,2 jours ouvrables par mois, comptés 7/6 en jours calendaires, plus les jours d'ancienneté et d'enfants à charge à chaque anniversaire d'embauche.
 - Gratification séparée : créer un lot avec la structure « Gratification de fin d'année ». L'ITS se calcule sur le total du mois, les plafonds CNPS et la CMU ne comptent qu'une fois.

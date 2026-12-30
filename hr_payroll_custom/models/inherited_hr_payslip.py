@@ -1,7 +1,7 @@
 from odoo import fields, models, api, _
 from odoo.fields import Command
 from dateutil import relativedelta
-from odoo.exceptions import ValidationError
+from odoo.exceptions import UserError, ValidationError
 from math import ceil
 import logging
 from datetime import date
@@ -11,6 +11,8 @@ _logger = logging.getLogger(__name__)
 
 # Code du type de prestation « présence » d'Odoo 20 (hr.work.entry.type)
 ATTENDANCE_CODE = '002.00'
+# heures supplémentaires du mois : champ -> code du type de temps lu par la règle salariale
+OVERTIME_FIELDS = {'hs15_hours': 'HS15', 'hs50_hours': 'HS50', 'hs75_hours': 'HS75', 'hs100_hours': 'HS100'}
 
 
 def get_marital_status_translate(marital):
@@ -62,6 +64,10 @@ class HrPayslip(models.Model):
     paid_leave_days = fields.Float("Jours de congés payés", readonly=True, copy=False, digits=(16, 2),
                                    help="Jours du mois couverts par l'allocation de congés, sur 30. Ils sont retirés "
                                         "des jours travaillés pour ne pas être payés deux fois.")
+    hs15_hours = fields.Float("Heures à 15 %", compute='_compute_overtime_hours', store=True, readonly=False)
+    hs50_hours = fields.Float("Heures à 50 %", compute='_compute_overtime_hours', store=True, readonly=False)
+    hs75_hours = fields.Float("Heures à 75 %", compute='_compute_overtime_hours', store=True, readonly=False)
+    hs100_hours = fields.Float("Heures à 100 %", compute='_compute_overtime_hours', store=True, readonly=False)
     slip_seniority_year = fields.Integer("Nombre d'année", compute=_get_anciennete)  # payslip_an_anciennete
     slip_seniority_month = fields.Integer("Nombre de mois (Ancienneté)",
                                           compute=_get_anciennete)  # payslip_mois_anciennete
@@ -1068,7 +1074,9 @@ class HrPayslip(models.Model):
                     'is_leave_allowance': True, **vals})
 
     def compute_sheet(self):
-        self.filtered(lambda slip: slip.state == 'draft')._apply_paid_leaves()
+        drafts = self.filtered(lambda slip: slip.state == 'draft')
+        drafts._apply_paid_leaves()
+        drafts._apply_overtime()
         return super().compute_sheet()
 
     def write(self, vals):
@@ -1104,6 +1112,46 @@ class HrPayslip(models.Model):
                 if line.code in {'RQ_CONG', 'RQ_CNGP'}:
                     rec.number_remaining_days_leave = line.number_days_off
 
+    @api.depends('version_id.hs15_hours', 'version_id.hs50_hours', 'version_id.hs75_hours', 'version_id.hs100_hours',
+                 'struct_id', 'payable_days', 'paid_leave_days')
+    def _compute_overtime_hours(self):
+        """Heures supplémentaires du dossier employé, au prorata des jours payés. Modifiables sur le bulletin."""
+        for slip in self:
+            if slip.state != 'draft':
+                continue
+            share = 0 if slip._is_gratification_slip() else max(slip.payable_days - slip.paid_leave_days, 0) / 30
+            for field in OVERTIME_FIELDS:
+                slip[field] = round(slip.version_id[field] * share, 2)
+
+    def _apply_overtime(self):
+        """Remplace les lignes d'heures supplémentaires du bulletin par les heures saisies en tête."""
+        for slip in self:
+            slip.worked_days_line_ids.filtered('is_monthly_overtime').unlink()
+            self.env['hr.payslip.worked_days'].create(slip._get_overtime_lines())
+
+    def _get_overtime_lines(self):
+        """Une ligne de prestation par taux d'heures supplémentaires."""
+        self.ensure_one()
+        lines = []
+        for field, code in OVERTIME_FIELDS.items():
+            if not self[field]:
+                continue
+            work_type = self.env['hr.work.entry.type'].search(
+                [('code', '=', code), ('country_id', 'in', (False, self.company_id.country_id.id))], limit=1)
+            if not work_type:
+                raise UserError(f"Le type de temps de code {code} n'existe pas. Créez-le avant de payer ces heures.")
+            lines.append({
+                'payslip_id': self.id,
+                'name': work_type.name,
+                'is_monthly_overtime': True,
+                'sequence': work_type.sequence,
+                'work_entry_type_id': work_type.id,
+                'version_id': self.version_id.id,
+                'number_of_days': 0.0,
+                'number_of_hours': self[field],
+            })
+        return lines
+
     def _get_worked_day_lines(self, *args, **kwargs):
         """Le mois est payé sur 30 jours et 173,33 heures, au prorata des jours payés."""
         lines = super()._get_worked_day_lines(*args, **kwargs)
@@ -1128,6 +1176,12 @@ class HrPayslip(models.Model):
             line['number_of_days'] = 0.0 if index else worked_days
             line['number_of_hours'] = 0.0 if index else round(173.33 * worked_days / 30, 2)
         return lines
+
+
+class HrPayslipWorkedDays(models.Model):
+    _inherit = "hr.payslip.worked_days"
+
+    is_monthly_overtime = fields.Boolean(readonly=True)
 
 
 class HrPayrollInput(models.Model):
