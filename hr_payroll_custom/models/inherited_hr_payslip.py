@@ -482,6 +482,13 @@ class HrPayslip(models.Model):
         years = relativedelta.relativedelta(self.date_from, hiring_date).years
         return min(years, 25) if years >= 2 else 0
 
+    def _get_gratification_terms(self):
+        """Base et taux de la gratification : ceux du salarié, sinon ceux de la société."""
+        self.ensure_one()
+        company = self.company_id or self.employee_id.company_id
+        return (self.version_id.gratification_base or company.gratification_base,
+                self.version_id.gratification_rate or company.gratification_rate)
+
     def get_gratification_amount(self):
         """Gratification restant à payer pour l'année, au prorata des jours de présence sur 360.
 
@@ -489,10 +496,10 @@ class HrPayslip(models.Model):
         interprofessionnelle, art. 53). Ce qui figure déjà sur un autre bulletin de l'année est déduit.
         """
         self.ensure_one()
-        company = self.company_id or self.employee_id.company_id
+        base_type, rate = self._get_gratification_terms()
         minimum = self.version_id.salary_category_id.category_salary_amount
-        base = minimum if company.gratification_base == 'category' and minimum else self._get_reference_gross()
-        full = max(base * company.gratification_rate / 100, minimum * 0.75)
+        base = minimum if base_type == 'category' and minimum else self._get_reference_gross()
+        full = max(base * rate / 100, minimum * 0.75)
         due = round(full * self.get_gratification_days() / 360)
         return max(due - self._get_gratification_paid(), 0)
 

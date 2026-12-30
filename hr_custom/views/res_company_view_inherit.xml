@@ -11,6 +11,8 @@
                 <notebook position="inside">
                     <page string="Informations administratives">
                         <group col="4" string="Responsables">
+                            <field name="hr_signatory_name"/>
+                            <field name="hr_signatory_title"/>
                             <field name="hr_general_manager_id"/>
                             <field name="hr_director_id"/>
                             <field name="hr_manager_id"/>

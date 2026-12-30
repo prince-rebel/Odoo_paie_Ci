@@ -22,6 +22,10 @@
                         <field name="convention_id"/>
                         <field name="activity_area_id" string="Secteur d'activité"/>
                     </group>
+                    <group name="ci_gratification" string="Gratification de fin d'année (si différente de la société)">
+                        <field name="gratification_base"/>
+                        <field name="gratification_rate"/>
+                    </group>
                 </group>
                 <!-- Données reprises de l'ancien logiciel, à côté des congés -->
                 <group name="ci_leaves_group" position="inside">

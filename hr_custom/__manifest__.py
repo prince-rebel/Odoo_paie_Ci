@@ -1,6 +1,6 @@
 {
     'name': 'Personnalisation des modules Employé et Contrat',
-    'version': '20.0.1.4.0',
+    'version': '20.0.1.5.0',
     'summary': "Ce module permet de personnaliser le module employé natif Odoo afin de l'adapter aux réalités Ivoiriennes",
     'description': 'Description',
     'category': 'Human Resources/Employees',
